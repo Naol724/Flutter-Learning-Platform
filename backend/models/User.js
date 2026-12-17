@@ -18,10 +18,22 @@ const User = sequelize.define('User', {
   },
   password: {
     type: DataTypes.STRING,
-    allowNull: false,
+    allowNull: true, // null for Google-authenticated students
     validate: {
       len: [6, 255]
     }
+  },
+  googleUid: {
+    type: DataTypes.STRING,
+    allowNull: true
+  },
+  photoURL: {
+    type: DataTypes.STRING(500),
+    allowNull: true
+  },
+  authProvider: {
+    type: DataTypes.STRING,
+    defaultValue: 'local'
   },
   name: {
     type: DataTypes.STRING,
@@ -108,6 +120,7 @@ const User = sequelize.define('User', {
 
 // Instance methods
 User.prototype.comparePassword = async function(candidatePassword) {
+  if (!this.password) return false;
   return bcrypt.compare(candidatePassword, this.password);
 };
 
