@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { EyeIcon, EyeSlashIcon, ArrowLeftIcon, CodeBracketIcon } from '@heroicons/react/24/outline'
 import LoadingSpinner from '../components/LoadingSpinner'
+import GoogleSignInButton from '../components/GoogleSignInButton'
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -16,8 +17,18 @@ const Register = () => {
   const [isLoading, setIsLoading] = useState(false)
   const [validationErrors, setValidationErrors] = useState({})
 
-  const { register, error, clearError } = useAuth()
+  const { register, loginWithGoogle, error, clearError } = useAuth()
   const navigate = useNavigate()
+  const [googleLoading, setGoogleLoading] = useState(false)
+
+  const handleGoogleLogin = async () => {
+    setGoogleLoading(true)
+    const result = await loginWithGoogle()
+    if (result.success) {
+      navigate(result.user.role === 'admin' ? '/admin' : '/dashboard')
+    }
+    setGoogleLoading(false)
+  }
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -266,6 +277,8 @@ const Register = () => {
               )}
             </button>
           </form>
+
+          <GoogleSignInButton loading={googleLoading} disabled={isLoading} onClick={handleGoogleLogin} label="Sign up with Google" />
 
           <p className="mt-6 text-center text-sm text-slate-400">
             Already have an account?{' '}
