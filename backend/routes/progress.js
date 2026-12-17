@@ -1,164 +1,81 @@
 const express = require('express');
 const { authenticateToken } = require('../middleware/auth');
-const { User, Phase, Week, Progress } = require('../models');
+const { Phase, Week } = require('../models');
+const { getChallengeState, loadContext, getSectionStatus } = require('../services/progressEngine');
+const schedule = require('../services/schedule');
 
 const router = express.Router();
 
 // Apply authentication to all routes
 router.use(authenticateToken);
 
-// Check and unlock next week/phase based on progress
+// Check progress / unlock status.
+// Access is computed dynamically from completion + schedule, so this
+// endpoint reports the current state and next unlock info.
 const checkAndUnlockProgress = async (req, res) => {
   try {
     const userId = req.user.id;
+    const state = await getChallengeState(userId);
 
-    // Get user's current progress
-    const user = await User.findByPk(userId);
-    const currentWeek = await Week.findOne({
-      where: { weekNumber: user.currentWeek },
-      include: [{ model: Phase, as: 'phase' }]
-    });
-
-    if (!currentWeek) {
-      return res.status(404).json({ message: 'Current week not found' });
+    if (!state) {
+      return res.status(404).json({ message: 'User not found' });
     }
 
-    // Check if current week is completed
-    const currentProgress = await Progress.findOne({
-      where: { userId, weekId: currentWeek.id }
+    const sched = state.schedule;
+    const currentPhase = state.phases.find(p => !p.completed) || state.phases[state.phases.length - 1];
+    const nextPhase = state.phases.find(p => !p.unlocked);
+
+    res.json({
+      message: sched.isRestDay
+        ? 'Today is a rest day. Review what you have learned!'
+        : 'Progress checked',
+      schedule: sched,
+      stats: state.stats,
+      currentPhase: currentPhase ? { number: currentPhase.number, title: currentPhase.title } : null,
+      nextUnlock: nextPhase ? {
+        phase: nextPhase.number,
+        title: nextPhase.title,
+        firstDay: nextPhase.startDay,
+        scheduledDate: schedule.scheduledDateForLearningDay(
+          state.user.challengeStartDate, nextPhase.startDay
+        )
+      } : null
     });
-
-    if (!currentProgress || !currentProgress.completed) {
-      return res.json({ message: 'Current week not completed yet' });
-    }
-
-    // Check if we need to unlock next week
-    const nextWeekNumber = user.currentWeek + 1;
-    const nextWeek = await Week.findOne({
-      where: { weekNumber: nextWeekNumber },
-      include: [{ model: Phase, as: 'phase' }]
-    });
-
-    if (nextWeek) {
-      // Check if it's in the same phase or if phase requirements are met
-      if (nextWeek.phaseId === currentWeek.phaseId) {
-        // Same phase - unlock next week
-        await unlockWeek(userId, nextWeek.id);
-        await user.update({ currentWeek: nextWeekNumber });
-      } else {
-        // Different phase - check phase completion requirements
-        const phaseWeeks = await Week.findAll({
-          where: { phaseId: currentWeek.phaseId }
-        });
-
-        const completedPhaseWeeks = await Progress.count({
-          where: {
-            userId,
-            weekId: { [require('sequelize').Op.in]: phaseWeeks.map(w => w.id) },
-            completed: true
-          }
-        });
-
-        const totalPossiblePoints = phaseWeeks.reduce((sum, week) => sum + week.maxPoints, 0);
-        const earnedPoints = await Progress.sum('points', {
-          where: {
-            userId,
-            weekId: { [require('sequelize').Op.in]: phaseWeeks.map(w => w.id) }
-          }
-        });
-
-        const progressPercentage = totalPossiblePoints > 0 
-          ? (earnedPoints / totalPossiblePoints) * 100 
-          : 0;
-
-        if (completedPhaseWeeks === phaseWeeks.length && 
-            progressPercentage >= currentWeek.phase.requiredPointsPercentage) {
-          // Phase requirements met - needs admin approval
-          return res.json({ 
-            message: 'Phase completed! Waiting for admin approval to unlock next phase.',
-            needsApproval: true,
-            phaseId: currentWeek.phaseId,
-            progressPercentage: Math.round(progressPercentage)
-          });
-        }
-      }
-    }
-
-    res.json({ message: 'Progress checked and updated' });
   } catch (error) {
     console.error('Check progress error:', error);
     res.status(500).json({ message: 'Failed to check progress', error: error.message });
   }
 };
 
-// Helper function to unlock a week
-const unlockWeek = async (userId, weekId) => {
-  const [progress] = await Progress.findOrCreate({
-    where: { userId, weekId },
-    defaults: {
-      isLocked: false,
-      unlockedAt: new Date()
-    }
-  });
-
-  if (progress.isLocked) {
-    await progress.update({
-      isLocked: false,
-      unlockedAt: new Date()
-    });
-  }
-
-  return progress;
-};
-
-// Get detailed progress for a specific phase
+// Get detailed progress for a specific phase (days 1-6 of that phase)
 const getPhaseProgress = async (req, res) => {
   try {
     const { phaseId } = req.params;
     const userId = req.user.id;
 
-    const phase = await Phase.findByPk(phaseId, {
-      include: [{
-        model: Week,
-        as: 'weeks',
-        include: [{
-          model: Progress,
-          as: 'progress',
-          where: { userId },
-          required: false
-        }],
-        order: [['weekNumber', 'ASC']]
-      }]
-    });
+    const state = await getChallengeState(userId);
+    if (!state) {
+      return res.status(404).json({ message: 'User not found' });
+    }
 
-    if (!phase) {
+    const phaseState = state.phases.find(p => p.id === parseInt(phaseId));
+    if (!phaseState) {
       return res.status(404).json({ message: 'Phase not found' });
     }
 
-    // Calculate phase statistics
-    const totalWeeks = phase.weeks.length;
-    const completedWeeks = phase.weeks.filter(week => 
-      week.progress?.[0]?.completed
-    ).length;
-
-    const totalPossiblePoints = phase.weeks.reduce((sum, week) => sum + week.maxPoints, 0);
-    const earnedPoints = phase.weeks.reduce((sum, week) => 
-      sum + (week.progress?.[0]?.points || 0), 0
-    );
-
-    const progressPercentage = totalPossiblePoints > 0 
-      ? Math.round((earnedPoints / totalPossiblePoints) * 100) 
-      : 0;
+    const days = state.days.filter(d => d.phaseNumber === phaseState.number);
 
     res.json({
-      phase,
+      phase: phaseState,
+      days,
       stats: {
-        totalWeeks,
-        completedWeeks,
-        totalPossiblePoints,
-        earnedPoints,
-        progressPercentage,
-        isCompleted: completedWeeks === totalWeeks && progressPercentage >= phase.requiredPointsPercentage
+        totalDays: phaseState.totalDays,
+        completedDays: phaseState.completedDays,
+        earnedPoints: phaseState.earnedPoints,
+        totalPossiblePoints: phaseState.totalPossiblePoints,
+        progressPercentage: phaseState.progressPercentage,
+        isCompleted: phaseState.completed,
+        unlocked: phaseState.unlocked
       }
     });
   } catch (error) {
