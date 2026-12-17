@@ -20,6 +20,7 @@ const {
   toggleUserStatus,
   deleteUser,
   createUser,
+  setChallengeStartDate,
   createWeek,
   updateWeek,
   deleteWeek
@@ -101,6 +102,7 @@ router.get('/course-structure', getCourseStructure);
 router.get('/students', getStudents);
 router.get('/students/:studentId', getStudentDetails);
 router.post('/users', createUserValidation, createUser);
+router.put('/students/:studentId/challenge-start-date', setChallengeStartDate);
 router.put('/users/:userId/toggle-status', toggleUserValidation, toggleUserStatus);
 router.delete('/users/:userId', deleteUser);
 router.get('/submissions', getSubmissions);
