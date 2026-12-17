@@ -156,7 +156,7 @@ const Content = () => {
       }
 
       await adminAPI.updateWeekContent(weekId, submissionData)
-      toast.success('Week content updated successfully!')
+      toast.success('Day content updated successfully!')
     } catch (error) {
       console.error('Failed to update week content:', error)
       toast.error(error.response?.data?.message || 'Failed to update week content')
@@ -177,14 +177,14 @@ const Content = () => {
     return (
       <Layout title="Manage Content">
         <div className="text-center py-12">
-          <p className="text-gray-500">Week not found</p>
+          <p className="text-gray-500">Day not found</p>
         </div>
       </Layout>
     )
   }
 
   return (
-    <Layout title={`Manage Content - Week ${week.weekNumber}`}>
+    <Layout title={`Manage Content - Day ${week.weekNumber}`}>
       <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-4 sm:space-y-0">
@@ -200,7 +200,7 @@ const Content = () => {
         {/* Week Header */}
         <div className="bg-gradient-to-r from-primary-500 to-primary-600 rounded-xl p-3 sm:p-6 text-white">
           <h1 className="text-lg sm:text-xl lg:text-2xl font-bold mb-1 sm:mb-2">
-            Week {week.weekNumber}: {week.title}
+            Day {week.weekNumber}: {week.title}
           </h1>
           <p className="text-primary-100 text-xs sm:text-sm">{week.description}</p>
         </div>
