@@ -71,7 +71,8 @@ export const studentAPI = {
   uploadStudentFiles: (formData) => api.post('/student/files/upload', formData, {
     headers: { 'Content-Type': 'multipart/form-data' }
   }),
-  deleteSubmission: (submissionId) => api.delete(`/student/submission/${submissionId}`)
+  deleteSubmission: (submissionId) => api.delete(`/student/submission/${submissionId}`),
+  completeSection: (weekId, section) => api.post(`/student/week/${weekId}/section`, { section })
 }
 
 export const authAPI = {
@@ -85,6 +86,9 @@ export const adminAPI = {
   getCourseStructure: () => api.get('/admin/course-structure'),
   getStudents: (params) => api.get('/admin/students', { params }),
   getStudentDetails: (studentId) => api.get(`/admin/students/${studentId}`),
+  setChallengeStartDate: (studentId, challengeStartDate) => api.put(`/admin/students/${studentId}/challenge-start-date`, { challengeStartDate }),
+  toggleUserStatus: (userId, isActive) => api.put(`/admin/users/${userId}/toggle-status`, { isActive }),
+  deleteUser: (userId) => api.delete(`/admin/users/${userId}`),
   getSubmissions: (params) => api.get('/admin/submissions', { params }),
   reviewSubmission: (submissionId, data) => api.put(`/admin/submissions/${submissionId}/review`, data),
   updateSubmission: (submissionId, data) => api.put(`/admin/submissions/${submissionId}`, data),
