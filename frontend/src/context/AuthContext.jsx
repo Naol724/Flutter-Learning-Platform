@@ -1,5 +1,6 @@
 import { createContext, useContext, useReducer, useEffect } from 'react'
 import api from '../services/api'
+import { signInWithGoogle, isFirebaseConfigured } from '../config/firebase'
 import toast from 'react-hot-toast'
 
 // Initial state
@@ -129,6 +130,39 @@ export const AuthProvider = ({ children }) => {
     }
   }
 
+  const loginWithGoogle = async () => {
+    try {
+      dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: true })
+      dispatch({ type: AUTH_ACTIONS.CLEAR_ERROR })
+
+      const result = await signInWithGoogle()
+      if (!result) {
+        dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false })
+        return { success: false, error: 'Google sign-in is not configured' }
+      }
+
+      const response = await api.post('/auth/google', { idToken: result.idToken })
+      const { user, accessToken, refreshToken } = response.data
+
+      localStorage.setItem('accessToken', accessToken)
+      localStorage.setItem('refreshToken', refreshToken)
+      dispatch({ type: AUTH_ACTIONS.LOGIN_SUCCESS, payload: { user } })
+      toast.success(`Welcome, ${user.name}!`)
+
+      return { success: true, user }
+    } catch (error) {
+      // User closed the popup — not a real error
+      if (error?.code === 'auth/popup-closed-by-user' || error?.code === 'auth/cancelled-popup-request') {
+        dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false })
+        return { success: false, cancelled: true }
+      }
+      const message = error.response?.data?.message || 'Google sign-in failed'
+      dispatch({ type: AUTH_ACTIONS.SET_ERROR, payload: message })
+      toast.error(message)
+      return { success: false, error: message }
+    }
+  }
+
   const register = async (name, email, password) => {
     try {
       console.log('📝 Registration attempt:', { name, email, password: '***' })
@@ -189,6 +223,8 @@ export const AuthProvider = ({ children }) => {
     loading: state.loading,
     error: state.error,
     login,
+    loginWithGoogle,
+    isFirebaseConfigured,
     register,
     logout,
     updateProfile,
