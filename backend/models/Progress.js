@@ -11,7 +11,7 @@ const Progress = sequelize.define('Progress', {
     type: DataTypes.INTEGER,
     allowNull: false,
     references: {
-      model: 'User',
+      model: 'users',
       key: 'id'
     }
   },
@@ -19,7 +19,7 @@ const Progress = sequelize.define('Progress', {
     type: DataTypes.INTEGER,
     allowNull: false,
     references: {
-      model: 'Week',
+      model: 'weeks',
       key: 'id'
     }
   },
@@ -42,6 +42,46 @@ const Progress = sequelize.define('Progress', {
   assignmentSubmittedAt: {
     type: DataTypes.DATE,
     allowNull: true
+  },
+  assignmentApproved: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false
+  },
+  assignmentApprovedAt: {
+    type: DataTypes.DATE,
+    allowNull: true
+  },
+  instructionCompleted: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false
+  },
+  instructionCompletedAt: {
+    type: DataTypes.DATE,
+    allowNull: true
+  },
+  notesCompleted: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false
+  },
+  notesCompletedAt: {
+    type: DataTypes.DATE,
+    allowNull: true
+  },
+  quizSubmitted: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false
+  },
+  quizSubmittedAt: {
+    type: DataTypes.DATE,
+    allowNull: true
+  },
+  quizScore: {
+    type: DataTypes.INTEGER,
+    allowNull: true
+  },
+  quizPoints: {
+    type: DataTypes.INTEGER,
+    defaultValue: 0
   },
   points: {
     type: DataTypes.INTEGER,
