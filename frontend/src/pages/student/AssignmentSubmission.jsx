@@ -46,7 +46,16 @@ const AssignmentSubmission = () => {
   const loadSubmissions = async () => {
     try {
       const response = await studentAPI.getWeekDetails(weekId)
-      setSubmissions(response.data.week.submissions || [])
+      const subs = (response.data.week.submissions || []).filter(s => s.type !== 'notes')
+      setSubmissions(subs)
+      // Prefill the form with the latest pending submission so it can be edited
+      const latest = subs[0]
+      if (latest && latest.status === 'submitted') {
+        setFormData({
+          description: latest.description || '',
+          githubUrl: latest.githubUrl || ''
+        })
+      }
     } catch (error) {
       console.error('Failed to load submissions:', error)
     }
@@ -54,7 +63,14 @@ const AssignmentSubmission = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    
+
+    const subs = submissions
+    const latest = subs[0]
+    if (latest && latest.status !== 'submitted') {
+      toast.error('This submission has already been reviewed and can no longer be edited.')
+      return
+    }
+
     if (!formData.description.trim()) {
       toast.error('Please provide a description')
       return
@@ -67,9 +83,9 @@ const AssignmentSubmission = () => {
 
     try {
       setSubmitting(true)
-      await studentAPI.submitAssignment(weekId, formData)
+      const response = await studentAPI.submitAssignment(weekId, formData)
       
-      toast.success('Assignment submitted successfully!')
+      toast.success(response?.data?.message || 'Assignment submitted successfully!')
       setFormData({ description: '', githubUrl: '' })
       loadSubmissions()
     } catch (error) {
@@ -148,6 +164,9 @@ const AssignmentSubmission = () => {
   }
 
   const content = week?.content
+  const latestSubmission = submissions[0] || null
+  const isReviewed = latestSubmission && latestSubmission.status !== 'submitted'
+  const isEditing = !!latestSubmission && latestSubmission.status === 'submitted'
 
   return (
     <Layout>
@@ -159,11 +178,11 @@ const AssignmentSubmission = () => {
             className="inline-flex items-center text-gray-600 hover:text-gray-900 mb-4"
           >
             <ArrowLeftIcon className="w-4 h-4 mr-2" />
-            Back to Week {week?.weekNumber}
+            Back to Day {week?.weekNumber}
           </button>
           
           <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">
-            Assignment Submission - Week {week?.weekNumber}
+            Assignment Submission - Day {week?.weekNumber}
           </h1>
           <p className="text-sm sm:text-base text-gray-600 mt-1">{week?.title}</p>
         </div>
@@ -210,8 +229,20 @@ const AssignmentSubmission = () => {
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-3 sm:p-4 lg:p-6 mb-4 sm:mb-6">
           <h2 className="text-base sm:text-lg font-semibold mb-2 sm:mb-4 flex items-center">
             <CloudArrowUpIcon className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
-            Submit Your Assignment
+            {isEditing ? 'Update Your Submission' : 'Submit Your Assignment'}
           </h2>
+
+          {isEditing && (
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4 text-sm text-blue-800">
+              You have a submission pending admin review. You can still edit and resubmit it —
+              once the admin gives feedback it will be locked.
+            </div>
+          )}
+          {isReviewed && (
+            <div className="bg-gray-100 border border-gray-300 rounded-lg p-3 mb-4 text-sm text-gray-700">
+              This assignment has already been reviewed by the admin and can no longer be edited.
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
             <div>
@@ -223,7 +254,8 @@ const AssignmentSubmission = () => {
                 value={formData.description}
                 onChange={handleInputChange}
                 rows={4}
-                className="w-full px-2 sm:px-3 py-2 text-sm sm:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                disabled={isReviewed}
+                className="w-full px-2 sm:px-3 py-2 text-sm sm:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 disabled:bg-gray-100 disabled:text-gray-500"
                 placeholder="Describe your approach, what you implemented, challenges faced, and how you solved them..."
                 required
               />
@@ -238,7 +270,8 @@ const AssignmentSubmission = () => {
                 name="githubUrl"
                 value={formData.githubUrl}
                 onChange={handleInputChange}
-                className="w-full px-2 sm:px-3 py-2 text-sm sm:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                disabled={isReviewed}
+                className="w-full px-2 sm:px-3 py-2 text-sm sm:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 disabled:bg-gray-100 disabled:text-gray-500"
                 placeholder="https://github.com/username/repository"
                 required
               />
@@ -247,18 +280,18 @@ const AssignmentSubmission = () => {
             <div className="flex justify-end">
               <button
                 type="submit"
-                disabled={submitting}
-                className="btn btn-primary flex items-center text-xs sm:text-sm px-3 py-2 sm:px-4 sm:py-2.5"
+                disabled={submitting || isReviewed}
+                className="btn btn-primary flex items-center text-xs sm:text-sm px-3 py-2 sm:px-4 sm:py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {submitting ? (
                   <>
                     <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                    Submitting...
+                    {isEditing ? 'Updating...' : 'Submitting...'}
                   </>
                 ) : (
                   <>
                     <CloudArrowUpIcon className="w-4 h-4 mr-2" />
-                    Submit Assignment
+                    {isEditing ? 'Update Submission' : 'Submit Assignment'}
                   </>
                 )}
               </button>
@@ -336,14 +369,14 @@ const AssignmentSubmission = () => {
                       <button
                         onClick={() => handleDeleteSubmission(submission.id)}
                         className={`btn flex items-center text-xs px-3 py-1.5 ${
-                          submission.status === 'reviewed' || submission.status === 'approved'
+                          submission.status !== 'submitted'
                             ? 'bg-gray-400 cursor-not-allowed opacity-50'
                             : 'bg-red-600 hover:bg-red-700 text-white'
                         }`}
-                        title={submission.status === 'reviewed' || submission.status === 'approved' 
-                          ? 'Cannot delete reviewed/approved submissions' 
+                        title={submission.status !== 'submitted'
+                          ? 'Cannot delete a submission that has been reviewed'
                           : 'Delete this submission'}
-                        disabled={submission.status === 'reviewed' || submission.status === 'approved'}
+                        disabled={submission.status !== 'submitted'}
                       >
                         <TrashIcon className="w-3 h-3 mr-1" />
                         Delete
@@ -351,6 +384,11 @@ const AssignmentSubmission = () => {
                     </div>
                   </div>
 
+                  {submission.description && (
+                    <div className="text-xs sm:text-sm text-gray-600 mt-2 whitespace-pre-wrap bg-gray-50 p-2 rounded">
+                      {submission.description}
+                    </div>
+                  )}
                   {submission.feedback && (
                     <div className="bg-blue-50 p-3 rounded-lg mt-2">
                       <p className="text-xs sm:text-sm font-medium text-blue-800 mb-1">Instructor Feedback:</p>
