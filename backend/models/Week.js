@@ -11,7 +11,7 @@ const Week = sequelize.define('Week', {
     type: DataTypes.INTEGER,
     allowNull: false,
     references: {
-      model: 'Phase',
+      model: 'phases',
       key: 'id'
     }
   },
@@ -29,11 +29,11 @@ const Week = sequelize.define('Week', {
   },
   startDate: {
     type: DataTypes.DATE,
-    allowNull: false
+    allowNull: true
   },
   endDate: {
     type: DataTypes.DATE,
-    allowNull: false
+    allowNull: true
   },
   maxPoints: {
     type: DataTypes.INTEGER,
