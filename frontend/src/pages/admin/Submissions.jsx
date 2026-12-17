@@ -25,7 +25,7 @@ const Submissions = () => {
   const [error, setError] = useState(null)
   const [expandedStudents, setExpandedStudents] = useState(new Set())
   const [reviewingSubmission, setReviewingSubmission] = useState(null)
-  const [reviewData, setReviewData] = useState({ score: '', feedback: '' })
+  const [reviewData, setReviewData] = useState({ score: '', feedback: '', status: 'reviewed' })
   const [submitting, setSubmitting] = useState(false)
   const [viewingSubmission, setViewingSubmission] = useState(null)
 
@@ -73,7 +73,8 @@ const Submissions = () => {
     setReviewingSubmission(submission)
     setReviewData({
       score: submission.score || '',
-      feedback: submission.feedback || ''
+      feedback: submission.feedback || '',
+      status: submission.status === 'submitted' ? 'reviewed' : submission.status
     })
   }
 
@@ -82,17 +83,21 @@ const Submissions = () => {
       toast.error('Please enter a valid score between 0 and 100')
       return
     }
+    if (!['reviewed', 'approved', 'rejected'].includes(reviewData.status)) {
+      toast.error('Please choose a review status')
+      return
+    }
 
     try {
       setSubmitting(true)
       await adminAPI.reviewSubmission(reviewingSubmission.id, {
         score: parseInt(reviewData.score),
         feedback: reviewData.feedback,
-        status: 'reviewed'
+        status: reviewData.status
       })
       toast.success('Submission reviewed successfully')
       setReviewingSubmission(null)
-      setReviewData({ score: '', feedback: '' })
+      setReviewData({ score: '', feedback: '', status: 'reviewed' })
       loadSubmissions() // Reload submissions
     } catch (error) {
       console.error('Review submission error:', error)
@@ -285,7 +290,7 @@ const Submissions = () => {
                                         </span>
                                       </div>
                                       <span className="text-[10px] text-gray-600">
-                                        Week {submission.week.weekNumber}: {submission.week.title}
+                                        Day {submission.week.weekNumber}: {submission.week.title}
                                       </span>
                                     </div>
                                     
@@ -408,8 +413,8 @@ const Submissions = () => {
                       <p className="font-medium">{viewingSubmission.user.email}</p>
                     </div>
                     <div>
-                      <span className="text-gray-600">Week:</span>
-                      <p className="font-medium">Week {viewingSubmission.week.weekNumber}: {viewingSubmission.week.title}</p>
+                      <span className="text-gray-600">Day:</span>
+                      <p className="font-medium">Day {viewingSubmission.week.weekNumber}: {viewingSubmission.week.title}</p>
                     </div>
                     <div>
                       <span className="text-gray-600">Submitted:</span>
@@ -532,7 +537,7 @@ const Submissions = () => {
               <div className="p-4 border-b border-gray-200">
                 <h3 className="text-lg font-semibold text-gray-900">Review Submission</h3>
                 <p className="text-sm text-gray-600 mt-1">
-                  {reviewingSubmission.user.name} - Week {reviewingSubmission.week.weekNumber}
+                  {reviewingSubmission.user.name} - Day {reviewingSubmission.week.weekNumber}
                 </p>
               </div>
               
@@ -564,13 +569,31 @@ const Submissions = () => {
                     placeholder="Provide feedback to the student..."
                   />
                 </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Review Status
+                  </label>
+                  <select
+                    value={reviewData.status}
+                    onChange={(e) => setReviewData(prev => ({ ...prev, status: e.target.value }))}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  >
+                    <option value="reviewed">Reviewed (feedback only — day stays incomplete)</option>
+                    <option value="approved">Approved (counts toward day completion)</option>
+                    <option value="rejected">Rejected</option>
+                  </select>
+                  <p className="text-xs text-gray-500 mt-1">
+                    Only <strong>Approved</strong> marks the assignment section complete for the student.
+                  </p>
+                </div>
               </div>
               
               <div className="p-4 border-t border-gray-200 flex justify-end space-x-2">
                 <button
                   onClick={() => {
                     setReviewingSubmission(null)
-                    setReviewData({ score: '', feedback: '' })
+                    setReviewData({ score: '', feedback: '', status: 'reviewed' })
                   }}
                   className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
                   disabled={submitting}
