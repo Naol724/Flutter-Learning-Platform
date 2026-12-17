@@ -123,8 +123,8 @@ const AdminCourseMap = () => {
                   <div className="text-gray-500">Submissions</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">{stats.avgProgress}%</div>
-                  <div className="text-gray-500">Avg Progress</div>
+                  <div className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">{stats.certificatesIssued ?? 0}</div>
+                  <div className="text-gray-500">Certificates</div>
                 </div>
               </div>
             )}
@@ -150,14 +150,14 @@ const AdminCourseMap = () => {
                         Phase {phase.number}: {phase.title}
                       </h2>
                       <p className="text-xs sm:text-sm text-gray-600">
-                        Weeks {phase.startWeek}-{phase.endWeek}
+                        Days {phase.startWeek}-{phase.endWeek}
                       </p>
                     </div>
                   </div>
                   <div className="flex items-center space-x-1 sm:space-x-2">
                     <div className="flex items-center text-xs sm:text-sm text-gray-500">
                       <LockClosedIcon className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
-                      <span className="hidden sm:inline">Next phase unlocks only after admin approval</span>
+                      <span className="hidden sm:inline">Next phase unlocks automatically after all 6 days are completed</span>
                     </div>
                     <div className="ml-1 sm:ml-2">
                       {isExpanded ? (
@@ -189,7 +189,7 @@ const AdminCourseMap = () => {
                               <div className="flex-1">
                                 <div className="flex flex-col sm:flex-row sm:items-center sm:space-x-2 sm:space-x-3">
                                   <span className="font-bold text-sm sm:text-base lg:text-lg text-gray-900">
-                                    Week {week.weekNumber}: {week.title}
+                                    Day {week.weekNumber}: {week.title}
                                   </span>
                                   {week.content?.isPublished && (
                                     <span className="text-[10px] sm:text-xs px-1 sm:px-2 py-0.5 rounded-full bg-success-100 text-success-800">
