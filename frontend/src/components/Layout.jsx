@@ -10,7 +10,9 @@ import {
   CogIcon,
   ArrowRightOnRectangleIcon,
   Bars3Icon,
-  XMarkIcon
+  XMarkIcon,
+  SunIcon,
+  MoonIcon
 } from '@heroicons/react/24/outline'
 import clsx from 'clsx'
 
@@ -19,6 +21,14 @@ const Layout = ({ children, title }) => {
   const location = useLocation()
   const navigate = useNavigate()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'))
+
+  const toggleTheme = () => {
+    const next = !dark
+    setDark(next)
+    document.documentElement.classList.toggle('dark', next)
+    try { localStorage.setItem('theme', next ? 'dark' : 'light') } catch (e) {}
+  }
 
   const handleLogout = async () => {
     await logout()
@@ -59,7 +69,7 @@ const Layout = ({ children, title }) => {
             </div>
           </div>
           <div className="ml-1 sm:ml-2 lg:ml-3">
-            <h1 className="text-xs sm:text-sm lg:text-base font-bold text-white">Flutter Learn</h1>
+            <h1 className="text-xs sm:text-sm lg:text-base font-bold text-white">Flutter</h1>
             <p className="text-[10px] sm:text-xs text-primary-200">
               {user?.role === 'admin' ? 'Admin Panel' : 'Student Portal'}
             </p>
@@ -76,7 +86,7 @@ const Layout = ({ children, title }) => {
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 px-2 sm:px-4 py-4 sm:py-6 bg-white border-r border-gray-200">
+      <nav className="flex-1 px-3 sm:px-4 py-4 sm:py-6 bg-white border-r border-gray-200 overflow-y-auto">
         <ul className="space-y-1 sm:space-y-2">
           {navigation.map((item) => {
             const isActive = location.pathname === item.href
@@ -86,14 +96,14 @@ const Layout = ({ children, title }) => {
                   to={item.href}
                   onClick={() => mobile && setSidebarOpen(false)}
                   className={clsx(
-                    'flex items-center px-2 py-2 sm:px-3 sm:py-2 text-[10px] sm:text-xs font-medium rounded-lg transition-colors',
+                    'flex items-center px-3 py-2.5 sm:px-3 sm:py-2.5 text-sm font-medium rounded-lg transition-colors',
                     isActive
                       ? 'bg-primary-100 text-primary-700 border-r-2 border-primary-500'
                       : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
                   )}
                 >
-                  <item.icon className="w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3" />
-                  <span className="hidden sm:inline">{item.name}</span>
+                  <item.icon className="w-5 h-5 mr-3 flex-shrink-0" />
+                  <span>{item.name}</span>
                 </Link>
               </li>
             )
@@ -141,6 +151,16 @@ const Layout = ({ children, title }) => {
             
             {/* User menu */}
             <div className="flex items-center space-x-2 sm:space-x-4">
+              {/* Theme toggle */}
+              <button
+                onClick={toggleTheme}
+                className="p-1.5 sm:p-2 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-yellow-300 transition-colors"
+                title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+                aria-label="Toggle dark mode"
+              >
+                {dark ? <SunIcon className="w-5 h-5" /> : <MoonIcon className="w-5 h-5" />}
+              </button>
+
               {/* User info for desktop */}
               <div className="hidden sm:flex items-center space-x-2 sm:space-x-3">
                 <div className="text-right">
