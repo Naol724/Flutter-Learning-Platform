@@ -1,14 +1,15 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
-import { 
-  PlayIcon, 
-  DocumentTextIcon, 
+import {
+  PlayIcon,
+  DocumentTextIcon,
   QuestionMarkCircleIcon,
   ClipboardDocumentCheckIcon,
   ArrowLeftIcon,
   CheckCircleIcon,
   ClockIcon,
-  AcademicCapIcon
+  AcademicCapIcon,
+  XCircleIcon
 } from '@heroicons/react/24/outline'
 import ReactPlayer from 'react-player'
 import { studentAPI, quizAPI } from '../../services/api'
@@ -21,12 +22,14 @@ const EnhancedWeekDetail = () => {
   const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
   const [submittingQuiz, setSubmittingQuiz] = useState(false)
+  const [completingSection, setCompletingSection] = useState(null)
   const [week, setWeek] = useState(null)
   const [activeTab, setActiveTab] = useState('instructions')
   const [quizAnswers, setQuizAnswers] = useState({})
   const [quizSubmitted, setQuizSubmitted] = useState(false)
   const [quizResults, setQuizResults] = useState(null)
   const [expandedQuestions, setExpandedQuestions] = useState({})
+  const lastVideoUpdate = useRef(0)
 
   useEffect(() => {
     loadWeekDetails()
@@ -39,8 +42,9 @@ const EnhancedWeekDetail = () => {
       const response = await studentAPI.getWeekDetails(weekId)
       setWeek(response.data.week)
     } catch (error) {
-      console.error('Failed to load week details:', error)
-      toast.error('Failed to load week details')
+      console.error('Failed to load day details:', error)
+      toast.error(error.response?.data?.message || 'Failed to load day details')
+      if (error.response?.status === 403) navigate('/course-map')
     } finally {
       setLoading(false)
     }
@@ -49,60 +53,70 @@ const EnhancedWeekDetail = () => {
   const loadQuizResults = async () => {
     try {
       const response = await quizAPI.getQuizResults(weekId)
-      if (response.data.submission) {
-        setQuizAnswers(response.data.submission.answers)
+      const { submission, review, score, totalQuestions, percentage } = response.data
+      if (submission) {
+        setQuizAnswers(submission.answers || {})
+        setQuizResults({ score, maxScore: score, totalQuestions, percentage, review, submittedAt: submission.submittedAt })
+        setQuizSubmitted(true)
       }
     } catch (error) {
       // Quiz not submitted yet, that's okay
     }
   }
 
+  const handleSectionComplete = async (section) => {
+    try {
+      setCompletingSection(section)
+      await studentAPI.completeSection(weekId, section)
+      toast.success(`${section === 'instruction' ? 'Instructions' : 'Notes'} marked complete`)
+      await loadWeekDetails()
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to update')
+    } finally {
+      setCompletingSection(null)
+    }
+  }
+
+  const handleVideoProgress = async (progressData) => {
+    // Throttle progress updates to every ~5 seconds
+    const now = Date.now()
+    if (now - lastVideoUpdate.current < 5000 && progressData.played < 0.95) return
+    lastVideoUpdate.current = now
+    try {
+      await studentAPI.updateVideoProgress(weekId, {
+        videoProgress: Math.round(progressData.played * 100),
+        completed: progressData.played >= 0.95
+      })
+      if (progressData.played >= 0.95) {
+        toast.success('Video watched! Points awarded.')
+        loadWeekDetails()
+      }
+    } catch (error) {
+      // Silent fail for progress tracking
+    }
+  }
+
   const handleQuizSubmit = async () => {
     try {
-      console.log('=== QUIZ SUBMISSION DEBUG ===')
-      console.log('Week ID:', weekId)
-      console.log('Week data:', week)
-      console.log('Content:', week?.content)
-      console.log('Quiz answers:', quizAnswers)
-      console.log('Quiz answers type:', typeof quizAnswers)
-      console.log('Quiz answers keys:', Object.keys(quizAnswers))
-      console.log('Quiz answers values:', Object.values(quizAnswers))
-      
-      // Get questions from content
-      const questions = week?.content?.multipleChoiceQuestions || [];
-      console.log('Questions:', questions)
-      console.log('Questions length:', questions.length)
-      
-      // Check if quiz has questions
+      const questions = week?.content?.multipleChoiceQuestions || []
       if (questions.length === 0) {
-        toast.error('No quiz questions available for this week');
-        return;
+        toast.error('No quiz questions available for this day')
+        return
       }
-      
-      // Validate that all questions are answered
-      const answeredCount = Object.keys(quizAnswers).length;
-      console.log('Answered count:', answeredCount)
-      console.log('Required count:', questions.length)
-      
+      const answeredCount = Object.keys(quizAnswers).length
       if (answeredCount !== questions.length) {
-        toast.error(`Please answer all questions before submitting (${answeredCount}/${questions.length} answered)`);
-        return;
+        toast.error(`Please answer all questions before submitting (${answeredCount}/${questions.length} answered)`)
+        return
       }
-      
-      // Validate that no answers are undefined
-      const unansweredQuestions = questions.filter((_, index) => quizAnswers[index] === undefined);
-      if (unansweredQuestions.length > 0) {
-        toast.error(`Please answer all questions before submitting (${unansweredQuestions.length} remaining)`);
-        return;
-      }
-      
-      console.log('All validations passed, submitting quiz...')
+
       setSubmittingQuiz(true)
       const response = await quizAPI.submitQuiz(weekId, quizAnswers)
-      
-      toast.success(`Quiz submitted! Score: ${response.data.score}/${response.data.totalQuestions}`)
-      setQuizResults(response.data)
+      const { score, maxScore, totalQuestions, percentage, review, submission } = response.data
+
+      toast.success(`Quiz submitted! Score: ${score}/${maxScore}`)
+      setQuizResults({ score, maxScore, totalQuestions, percentage, review, submittedAt: submission?.submittedAt })
       setQuizSubmitted(true)
+      loadWeekDetails()
     } catch (error) {
       console.error('Failed to submit quiz:', error)
       toast.error(error.response?.data?.message || 'Failed to submit quiz')
@@ -127,8 +141,8 @@ const EnhancedWeekDetail = () => {
 
   const tabs = [
     { id: 'instructions', name: 'Instructions', icon: DocumentTextIcon },
-    { id: 'notes', name: 'Weekly Notes', icon: DocumentTextIcon },
-    { id: 'videos', name: 'Video Lessons', icon: PlayIcon },
+    { id: 'notes', name: 'Notes', icon: DocumentTextIcon },
+    { id: 'videos', name: 'Video', icon: PlayIcon },
     { id: 'quiz', name: 'Quiz', icon: QuestionMarkCircleIcon },
     { id: 'assignment', name: 'Assignment', icon: ClipboardDocumentCheckIcon }
   ]
@@ -136,7 +150,7 @@ const EnhancedWeekDetail = () => {
   if (loading) {
     return (
       <Layout>
-        <LoadingSpinner size="lg" text="Loading week details..." />
+        <LoadingSpinner size="lg" text="Loading day details..." />
       </Layout>
     )
   }
@@ -145,9 +159,9 @@ const EnhancedWeekDetail = () => {
     return (
       <Layout>
         <div className="text-center py-12">
-          <p className="text-gray-500">Week not found</p>
-          <Link to="/dashboard" className="btn btn-primary mt-4">
-            Back to Dashboard
+          <p className="text-gray-500">Day not found or not accessible</p>
+          <Link to="/course-map" className="btn btn-primary mt-4">
+            Back to Course Map
           </Link>
         </div>
       </Layout>
@@ -156,6 +170,35 @@ const EnhancedWeekDetail = () => {
 
   const content = week.content
   const progress = week.progress?.[0]
+  const latestSubmission = week.submissions?.[0]
+  const questions = content?.multipleChoiceQuestions || []
+  const review = quizResults?.review || []
+  const dayNumber = week.weekNumber
+  const phaseNumber = Math.ceil(dayNumber / 6)
+
+  const sectionDone = {
+    instruction: !!progress?.instructionCompleted,
+    notes: !!progress?.notesCompleted,
+    video: !!progress?.videoWatched || (progress?.videoProgress || 0) >= 90,
+    quiz: !!quizSubmitted || !!progress?.quizSubmitted,
+    assignment: !!progress?.assignmentApproved || latestSubmission?.status === 'approved'
+  }
+
+  const SectionBadge = ({ done }) => done ? (
+    <span className="inline-flex items-center text-xs font-medium text-success-700 bg-success-100 px-2 py-0.5 rounded-full ml-2">
+      <CheckCircleIcon className="w-3 h-3 mr-1" /> Done
+    </span>
+  ) : null
+
+  const MarkCompleteButton = ({ section, done }) => done ? null : (
+    <button
+      onClick={() => handleSectionComplete(section)}
+      disabled={completingSection === section}
+      className="btn btn-secondary text-xs px-3 py-1.5 mt-3"
+    >
+      {completingSection === section ? 'Saving...' : `Mark ${section === 'instruction' ? 'Instructions' : 'Notes'} Complete`}
+    </button>
+  )
 
   return (
     <Layout>
@@ -172,18 +215,26 @@ const EnhancedWeekDetail = () => {
                 Back
               </button>
               <div className="text-center sm:text-left">
+                <p className="text-xs text-primary-600 font-medium">
+                  Phase {phaseNumber} · Day {dayNumber}
+                </p>
                 <h1 className="text-sm sm:text-base lg:text-lg font-bold text-gray-900">
-                  Week {week.weekNumber}: {week.title}
+                  Day {dayNumber}: {week.title}
                 </h1>
                 <p className="text-xs sm:text-sm text-gray-600 mt-1">{week.description}</p>
               </div>
             </div>
-            
+
             <div className="text-center sm:text-right">
-              <div className="text-xs sm:text-sm text-gray-600 mb-1">Progress</div>
+              <div className="text-xs sm:text-sm text-gray-600 mb-1">Day Progress</div>
               <div className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">
-                {progress?.points || 0}/100
+                {progress?.points || 0}/{week.maxPoints || 100}
               </div>
+              {progress?.completed && (
+                <span className="inline-flex items-center text-xs font-medium text-success-700 bg-success-100 px-2 py-0.5 rounded-full mt-1">
+                  <CheckCircleIcon className="w-3 h-3 mr-1" /> Day Complete
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -214,7 +265,10 @@ const EnhancedWeekDetail = () => {
             {/* Instructions Tab */}
             {activeTab === 'instructions' && (
               <div className="prose max-w-none">
-                <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Week Instructions</h3>
+                <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">
+                  Day Instructions
+                  <SectionBadge done={sectionDone.instruction} />
+                </h3>
                 {content?.instructions ? (
                   <div className="whitespace-pre-wrap text-gray-700 bg-gray-50 p-3 sm:p-4 rounded-lg text-xs sm:text-sm">
                     {content.instructions}
@@ -222,13 +276,17 @@ const EnhancedWeekDetail = () => {
                 ) : (
                   <p className="text-gray-500 text-xs sm:text-sm">No instructions available yet.</p>
                 )}
+                <MarkCompleteButton section="instruction" done={sectionDone.instruction} />
               </div>
             )}
 
-            {/* Weekly Notes Tab */}
+            {/* Notes Tab */}
             {activeTab === 'notes' && (
               <div className="prose max-w-none">
-                <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Weekly Learning Notes</h3>
+                <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">
+                  Learning Notes
+                  <SectionBadge done={sectionDone.notes} />
+                </h3>
                 {content?.notes ? (
                   <div className="whitespace-pre-wrap text-gray-700 bg-gray-50 p-3 sm:p-4 rounded-lg text-xs sm:text-sm">
                     {content.notes}
@@ -236,19 +294,27 @@ const EnhancedWeekDetail = () => {
                 ) : (
                   <p className="text-gray-500 text-xs sm:text-sm">No notes available yet.</p>
                 )}
+                <MarkCompleteButton section="notes" done={sectionDone.notes} />
               </div>
             )}
 
-            {/* Video Lessons Tab */}
+            {/* Video Tab */}
             {activeTab === 'videos' && (
               <div className="space-y-4 sm:space-y-6">
-                <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Video Lessons</h3>
-                
-                {/* Video 1 */}
+                <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">
+                  Video Lesson
+                  <SectionBadge done={sectionDone.video} />
+                </h3>
+                {sectionDone.video && (
+                  <div className="bg-success-50 border border-success-200 rounded-lg p-3 text-sm text-success-800">
+                    Video watched — {(progress?.videoProgress || 100)}% complete.
+                  </div>
+                )}
+
                 {content?.video1Url && (
                   <div className="bg-gray-50 p-3 sm:p-4 rounded-lg">
                     <h4 className="font-semibold text-gray-900 mb-2 text-sm sm:text-base">
-                      {content.video1Title || 'Video Lesson 1'}
+                      {content.video1Title || 'Video Lesson'}
                     </h4>
                     <div className="aspect-video bg-black rounded-lg overflow-hidden mb-2 sm:mb-3">
                       <ReactPlayer
@@ -256,38 +322,17 @@ const EnhancedWeekDetail = () => {
                         width="100%"
                         height="100%"
                         controls
+                        onProgress={handleVideoProgress}
                       />
                     </div>
-                    <div className="flex items-center text-xs sm:text-sm text-gray-600">
-                      <ClockIcon className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
-                      Duration: {content.video1Duration ? `${Math.round(content.video1Duration / 60)} minutes` : 'Unknown'}
-                    </div>
+                    <p className="text-xs text-gray-500">
+                      Watch at least 90% of the video to mark this section complete.
+                    </p>
                   </div>
                 )}
 
-                {/* Video 2 */}
-                {content?.video2Url && (
-                  <div className="bg-gray-50 p-3 sm:p-4 rounded-lg">
-                    <h4 className="font-semibold text-gray-900 mb-2 text-sm sm:text-base">
-                      {content.video2Title || 'Video Lesson 2'}
-                    </h4>
-                    <div className="aspect-video bg-black rounded-lg overflow-hidden mb-2 sm:mb-3">
-                      <ReactPlayer
-                        url={content.video2Url}
-                        width="100%"
-                        height="100%"
-                        controls
-                      />
-                    </div>
-                    <div className="flex items-center text-xs sm:text-sm text-gray-600">
-                      <ClockIcon className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
-                      Duration: {content.video2Duration ? `${Math.round(content.video2Duration / 60)} minutes` : 'Unknown'}
-                    </div>
-                  </div>
-                )}
-
-                {!content?.video1Url && !content?.video2Url && (
-                  <p className="text-gray-500 text-xs sm:text-sm">No video lessons available yet.</p>
+                {!content?.video1Url && (
+                  <p className="text-gray-500 text-xs sm:text-sm">No video lesson available yet.</p>
                 )}
               </div>
             )}
@@ -296,51 +341,117 @@ const EnhancedWeekDetail = () => {
             {activeTab === 'quiz' && (
               <div className="space-y-4 sm:space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                  <h3 className="text-base sm:text-lg font-semibold">Multiple Choice Questions</h3>
-                  <button
-                    onClick={() => {
-                      const allExpanded = content?.multipleChoiceQuestions?.reduce((acc, _, index) => {
-                        acc[index] = !expandedQuestions[index];
-                        return acc;
-                      }, {});
-                      setExpandedQuestions(allExpanded);
-                    }}
-                    className="text-xs sm:text-sm text-primary-600 hover:text-primary-800 font-medium"
-                  >
-                    {Object.values(expandedQuestions).every(Boolean) ? 'Collapse All' : 'Expand All'}
-                  </button>
+                  <h3 className="text-base sm:text-lg font-semibold">
+                    Quiz
+                    <SectionBadge done={sectionDone.quiz} />
+                  </h3>
+                  {!quizSubmitted && questions.length > 0 && (
+                    <button
+                      onClick={() => {
+                        const allExpanded = questions.reduce((acc, _, index) => {
+                          acc[index] = !expandedQuestions[index];
+                          return acc;
+                        }, {});
+                        setExpandedQuestions(allExpanded);
+                      }}
+                      className="text-xs sm:text-sm text-primary-600 hover:text-primary-800 font-medium"
+                    >
+                      {Object.values(expandedQuestions).every(Boolean) ? 'Collapse All' : 'Expand All'}
+                    </button>
+                  )}
                 </div>
-                
-                {quizSubmitted ? (
-                  <div className="bg-success-50 border border-success-200 rounded-lg p-3 sm:p-4">
-                    <h4 className="font-semibold text-success-800 mb-2 text-sm sm:text-base">Quiz Results</h4>
-                    <div className="text-success-700">
-                      <p className="text-base sm:text-lg font-semibold">
-                        Score: {quizResults.score}/{quizResults.totalQuestions}
+
+                {quizSubmitted && quizResults ? (
+                  <div className="space-y-4">
+                    <div className={`rounded-lg p-3 sm:p-4 border ${
+                      quizResults.percentage >= 70
+                        ? 'bg-success-50 border-success-200'
+                        : 'bg-warning-50 border-warning-200'
+                    }`}>
+                      <h4 className={`font-semibold mb-2 text-sm sm:text-base ${
+                        quizResults.percentage >= 70 ? 'text-success-800' : 'text-warning-800'
+                      }`}>
+                        Quiz Results — {quizResults.percentage}%
+                      </h4>
+                      <p className={quizResults.percentage >= 70 ? 'text-success-700' : 'text-warning-700'}>
+                        Score: {quizResults.score}/{quizResults.maxScore} ({quizResults.totalQuestions} questions)
                       </p>
-                      <p className="text-xs sm:text-sm">
-                        Percentage: {Math.round((quizResults.score / quizResults.totalQuestions) * 100)}%
-                      </p>
-                      <p className="text-[10px] sm:text-xs mt-2">
-                        Submitted: {new Date(quizResults.submittedAt).toLocaleString()}
-                      </p>
+                      {quizResults.submittedAt && (
+                        <p className="text-[10px] sm:text-xs mt-1 opacity-75">
+                          Submitted: {new Date(quizResults.submittedAt).toLocaleString()}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Per-question review */}
+                    <div className="space-y-3">
+                      {questions.map((question, index) => {
+                        const item = review[index]
+                        if (!item) return null
+                        return (
+                          <div key={index} className={`border rounded-lg p-3 sm:p-4 ${
+                            item.isCorrect ? 'border-success-200 bg-success-50' : 'border-red-200 bg-red-50'
+                          }`}>
+                            <div className="flex items-start space-x-2">
+                              {item.isCorrect ? (
+                                <CheckCircleIcon className="w-5 h-5 text-success-600 flex-shrink-0 mt-0.5" />
+                              ) : (
+                                <XCircleIcon className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+                              )}
+                              <div className="flex-1 min-w-0">
+                                <p className="font-medium text-gray-900 text-sm">
+                                  Q{index + 1}: {question.question}
+                                </p>
+                                <div className="mt-2 space-y-1">
+                                  {(question.options || []).map((option, optIndex) => {
+                                    const isUserPick = item.userAnswer === optIndex
+                                    const isCorrectOpt = item.correctAnswer === optIndex
+                                    return (
+                                      <div
+                                        key={optIndex}
+                                        className={`flex items-center text-xs px-2 py-1 rounded ${
+                                          isCorrectOpt
+                                            ? 'bg-success-100 text-success-800 font-medium'
+                                            : isUserPick
+                                            ? 'bg-red-100 text-red-800'
+                                            : 'text-gray-600'
+                                        }`}
+                                      >
+                                        <span className="mr-2 font-semibold">{String.fromCharCode(65 + optIndex)}.</span>
+                                        <span className="flex-1">{option}</span>
+                                        {isCorrectOpt && <CheckCircleIcon className="w-3.5 h-3.5 ml-2 text-success-600" />}
+                                        {isUserPick && !isCorrectOpt && <XCircleIcon className="w-3.5 h-3.5 ml-2 text-red-600" />}
+                                        {isUserPick && <span className="ml-2 text-[10px] uppercase tracking-wide opacity-75">your choice</span>}
+                                      </div>
+                                    )
+                                  })}
+                                </div>
+                                {item.explanation && (
+                                  <p className="text-xs text-gray-600 mt-2 bg-white/60 p-2 rounded">
+                                    <strong>Explanation:</strong> {item.explanation}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        )
+                      })}
                     </div>
                   </div>
                 ) : (
                   <>
-                    {content?.multipleChoiceQuestions && content.multipleChoiceQuestions.length > 0 ? (
+                    {questions.length > 0 ? (
                       <>
-                        {content.multipleChoiceQuestions.map((question, index) => (
+                        {questions.map((question, index) => (
                           <div key={index} className="bg-gray-50 border border-gray-200 rounded-lg overflow-hidden">
-                            {/* Question Header - Always Visible */}
                             <button
                               onClick={() => toggleQuestionExpansion(index)}
                               className="w-full px-3 py-2 sm:px-4 sm:py-3 text-left flex items-center justify-between hover:bg-gray-100 transition-colors"
                             >
                               <div className="flex items-center space-x-2 sm:space-x-3 flex-1 min-w-0">
                                 <div className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
-                                  quizAnswers[index] !== undefined 
-                                    ? 'border-success-500 bg-success-500' 
+                                  quizAnswers[index] !== undefined
+                                    ? 'border-success-500 bg-success-500'
                                     : 'border-gray-300'
                                 }`}>
                                   {quizAnswers[index] !== undefined && (
@@ -353,19 +464,18 @@ const EnhancedWeekDetail = () => {
                                   Q{index + 1}: {question.question.length > 50 ? question.question.substring(0, 50) + '...' : question.question}
                                 </span>
                               </div>
-                              <svg 
+                              <svg
                                 className={`w-4 h-4 text-gray-400 transition-transform flex-shrink-0 ${
                                   expandedQuestions[index] ? 'rotate-180' : ''
-                                }`} 
-                                fill="none" 
-                                stroke="currentColor" 
+                                }`}
+                                fill="none"
+                                stroke="currentColor"
                                 viewBox="0 0 24 24"
                               >
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                               </svg>
                             </button>
-                            
-                            {/* Question Content - Expandable */}
+
                             {expandedQuestions[index] && (
                               <div className="px-3 pb-3 sm:px-4 sm:pb-4 border-t border-gray-200">
                                 <div className="pt-3">
@@ -373,7 +483,7 @@ const EnhancedWeekDetail = () => {
                                     {question.question}
                                   </h4>
                                   <div className="space-y-1 sm:space-y-2">
-                                    {question.options.map((option, optIndex) => (
+                                    {(question.options || []).map((option, optIndex) => (
                                       <label key={optIndex} className="flex items-start sm:items-center space-x-2 sm:space-x-3 cursor-pointer p-2 rounded hover:bg-gray-100 transition-colors">
                                         <input
                                           type="radio"
@@ -381,7 +491,6 @@ const EnhancedWeekDetail = () => {
                                           value={optIndex}
                                           checked={quizAnswers[index] === optIndex}
                                           onChange={() => handleAnswerChange(index, optIndex)}
-                                          disabled={quizSubmitted}
                                           className="w-3 h-3 sm:w-4 sm:h-4 text-primary-600 mt-0.5 sm:mt-0 flex-shrink-0"
                                         />
                                         <span className="text-xs sm:text-sm text-gray-700 leading-tight">
@@ -390,12 +499,6 @@ const EnhancedWeekDetail = () => {
                                       </label>
                                     ))}
                                   </div>
-                                  
-                                  {question.explanation && (
-                                    <div className="mt-2 sm:mt-3 p-2 sm:p-3 bg-blue-50 border border-blue-200 rounded text-xs sm:text-sm text-blue-700">
-                                      <strong className="font-semibold">Explanation:</strong> {question.explanation}
-                                    </div>
-                                  )}
                                 </div>
                               </div>
                             )}
@@ -405,17 +508,15 @@ const EnhancedWeekDetail = () => {
                         <div className="mt-4 sm:mt-6">
                           <button
                             onClick={handleQuizSubmit}
-                            disabled={submittingQuiz || !week?.content?.multipleChoiceQuestions || Object.keys(quizAnswers).length !== week?.content?.multipleChoiceQuestions?.length}
+                            disabled={submittingQuiz || Object.keys(quizAnswers).length !== questions.length}
                             className="btn btn-primary flex items-center disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm px-3 py-2 sm:px-4 sm:py-2.5 w-full sm:w-auto"
                           >
                             <AcademicCapIcon className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
                             {submittingQuiz ? 'Submitting...' : 'Submit Quiz'}
                           </button>
                           <p className="text-[10px] sm:text-xs text-gray-600 mt-2">
-                            Please answer all questions before submitting. 
-                            {week?.content?.multipleChoiceQuestions && 
-                              ` (${Object.keys(quizAnswers).length}/${week?.content?.multipleChoiceQuestions.length} answered)`
-                            }
+                            Please answer all questions before submitting.
+                            {' '}({Object.keys(quizAnswers).length}/{questions.length} answered)
                           </p>
                         </div>
                       </>
@@ -430,8 +531,44 @@ const EnhancedWeekDetail = () => {
             {/* Assignment Tab */}
             {activeTab === 'assignment' && (
               <div className="space-y-4 sm:space-y-6">
-                <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Assignment</h3>
-                
+                <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">
+                  Assignment
+                  <SectionBadge done={sectionDone.assignment} />
+                </h3>
+
+                {/* Submission status */}
+                {latestSubmission && (
+                  <div className={`rounded-lg p-3 sm:p-4 border ${
+                    latestSubmission.status === 'approved' ? 'bg-success-50 border-success-200'
+                    : latestSubmission.status === 'rejected' ? 'bg-red-50 border-red-200'
+                    : 'bg-warning-50 border-warning-200'
+                  }`}>
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <h4 className={`font-semibold text-sm sm:text-base ${
+                        latestSubmission.status === 'approved' ? 'text-success-800'
+                        : latestSubmission.status === 'rejected' ? 'text-red-800'
+                        : 'text-warning-800'
+                      }`}>
+                        {latestSubmission.status === 'approved' ? 'Assignment Approved'
+                          : latestSubmission.status === 'rejected' ? 'Assignment Rejected'
+                          : latestSubmission.status === 'reviewed' ? 'Assignment Reviewed'
+                          : 'Pending Admin Review'}
+                      </h4>
+                      {latestSubmission.score !== null && latestSubmission.score !== undefined && (
+                        <span className="text-sm font-bold">Score: {latestSubmission.score}</span>
+                      )}
+                    </div>
+                    <p className="text-xs mt-1 opacity-75">
+                      Submitted: {new Date(latestSubmission.submittedAt).toLocaleString()}
+                    </p>
+                    {latestSubmission.feedback && (
+                      <div className="mt-2 text-xs bg-white/60 p-2 rounded">
+                        <strong>Feedback:</strong> {latestSubmission.feedback}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {content?.assignmentDescription ? (
                   <>
                     <div className="bg-gray-50 p-3 sm:p-4 rounded-lg mb-3 sm:mb-4">
@@ -465,8 +602,11 @@ const EnhancedWeekDetail = () => {
                         to={`/week/${weekId}/submit-assignment`}
                         className="btn btn-primary text-xs sm:text-sm px-3 py-2 sm:px-4 sm:py-2.5 w-full sm:w-auto"
                       >
-                        Submit Assignment
+                        {latestSubmission ? 'Submit Again' : 'Submit Assignment'}
                       </Link>
+                      <p className="text-[10px] sm:text-xs text-gray-500 mt-2">
+                        Assignments are reviewed by an admin before counting toward day completion.
+                      </p>
                     </div>
                   </>
                 ) : (
