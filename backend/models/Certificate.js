@@ -12,7 +12,7 @@ const Certificate = sequelize.define('Certificate', {
     allowNull: false,
     unique: true,
     references: {
-      model: 'User',
+      model: 'users',
       key: 'id'
     }
   },
