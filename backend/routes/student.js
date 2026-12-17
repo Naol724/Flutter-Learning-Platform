@@ -3,6 +3,7 @@ const { authenticateToken, requireStudent } = require('../middleware/auth');
 const { uploadAssignment, handleUploadError } = require('../middleware/upload');
 const {
   getDashboard,
+  completeSection,
   getWeekDetails,
   submitAssignment,
   updateVideoProgress,
@@ -25,6 +26,7 @@ router.use(requireStudent);
 
 // Routes
 router.get('/dashboard', getDashboard);
+router.post('/week/:weekId/section', completeSection);
 router.get('/week/:weekId', getWeekDetails);
 router.post('/week/:weekId/submit', uploadAssignment.single('assignment'), handleUploadError, submitAssignment);
 router.put('/week/:weekId/video-progress', updateVideoProgress);
