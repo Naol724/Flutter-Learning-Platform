@@ -1,5 +1,12 @@
 const nodemailer = require('nodemailer');
 
+// Real credentials configured? Placeholder values from .env.example count as unset.
+const isEmailConfigured = () =>
+  !!process.env.EMAIL_USER &&
+  !!process.env.EMAIL_PASS &&
+  !process.env.EMAIL_USER.includes('your_email') &&
+  process.env.EMAIL_PASS !== 'your_app_password';
+
 // Create email transporter
 const createTransporter = async () => {
   // For development, use Ethereal testing account
@@ -16,7 +23,8 @@ const createTransporter = async () => {
     });
   }
 
-  // For production, use configured SMTP
+  // For production, use configured SMTP (skip entirely if not configured)
+  if (!isEmailConfigured()) return null;
   return Promise.resolve(nodemailer.createTransport({
     host: process.env.EMAIL_HOST || 'smtp.gmail.com',
     port: process.env.EMAIL_PORT || 587,
@@ -32,7 +40,11 @@ const createTransporter = async () => {
 const sendVerificationEmail = async (email, verificationCode, userName) => {
   try {
     const transporter = await createTransporter();
-    
+    if (!transporter) {
+      console.log('📧 Email not configured (EMAIL_USER/EMAIL_PASS missing or placeholders) — skipping send. OTP:', verificationCode);
+      return { success: false, error: 'Email not configured', fallbackCode: verificationCode };
+    }
+
     const mailOptions = {
       from: `"Flutter Learning Platform" <${process.env.EMAIL_USER || 'noreply@flutterlearning.com'}>`,
       to: email,

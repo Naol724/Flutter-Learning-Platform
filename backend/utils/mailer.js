@@ -1,6 +1,13 @@
 const nodemailer = require('nodemailer');
 const path = require('path');
 
+// Real credentials configured? Placeholder values from .env.example count as unset.
+const isEmailConfigured = () =>
+  !!process.env.EMAIL_USER &&
+  !!process.env.EMAIL_PASS &&
+  !process.env.EMAIL_USER.includes('your_email') &&
+  process.env.EMAIL_PASS !== 'your_app_password';
+
 // Create transporter
 const createTransporter = () => {
   return nodemailer.createTransport({
@@ -17,8 +24,8 @@ const createTransporter = () => {
 // Send certificate email
 const sendCertificateEmail = async (recipientEmail, studentName, certificatePath) => {
   try {
-    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-      console.log('Email credentials not configured, skipping email send');
+    if (!isEmailConfigured()) {
+      console.log('Email credentials not configured (missing or placeholders), skipping certificate email');
       return;
     }
 
@@ -39,15 +46,16 @@ const sendCertificateEmail = async (recipientEmail, studentName, certificatePath
             <h2 style="color: #333; margin-top: 0;">Dear ${studentName},</h2>
             <p style="color: #555; line-height: 1.6; font-size: 16px;">
               We are thrilled to inform you that you have successfully completed the comprehensive 
-              <strong>6-Month Flutter Mobile App Development Course</strong>!
+              <strong>30-Day Flutter Development Challenge</strong>!
             </p>
             <p style="color: #555; line-height: 1.6; font-size: 16px;">
-              Your dedication and hard work throughout the three phases of learning have been exceptional:
+              Your dedication and hard work throughout the five phases of learning have been exceptional:
             </p>
             <ul style="color: #555; line-height: 1.8; font-size: 15px;">
-              <li><strong>Phase 1 - Foundation:</strong> Mastered Dart basics and Flutter fundamentals</li>
-              <li><strong>Phase 2 - Intermediate:</strong> Conquered state management and API integration</li>
-              <li><strong>Phase 3 - Advanced:</strong> Excelled in animations, testing, and deployment</li>
+              <li><strong>Phase 1 - Foundations:</strong> Mastered Dart basics and Flutter fundamentals</li>
+              <li><strong>Phase 2 - App Development:</strong> Built real apps with navigation, forms, and state</li>
+              <li><strong>Phase 3 - Full-Stack:</strong> Integrated backends and shipped complete projects</li>
+              <li><strong>Phases 4-5 - Advanced & Capstone:</strong> Polished, tested, and deployed your portfolio app</li>
             </ul>
           </div>
           
@@ -105,8 +113,8 @@ const sendCertificateEmail = async (recipientEmail, studentName, certificatePath
 // Send welcome email to new students
 const sendWelcomeEmail = async (recipientEmail, studentName) => {
   try {
-    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-      console.log('Email credentials not configured, skipping welcome email');
+    if (!isEmailConfigured()) {
+      console.log('Email credentials not configured (missing or placeholders), skipping welcome email');
       return;
     }
 
@@ -126,18 +134,19 @@ const sendWelcomeEmail = async (recipientEmail, studentName) => {
           <div style="background: #f8f9fa; padding: 25px; border-radius: 8px; margin-bottom: 25px;">
             <h2 style="color: #333; margin-top: 0;">Hello ${studentName}!</h2>
             <p style="color: #555; line-height: 1.6; font-size: 16px;">
-              Welcome to the <strong>6-Month Flutter Mobile App Development Course</strong>! 
+              Welcome to the <strong>30-Day Flutter Development Challenge</strong>! 
               We're excited to have you join our learning community.
             </p>
           </div>
           
           <div style="background: #e3f2fd; border-left: 4px solid #2196f3; padding: 20px; margin-bottom: 25px;">
-            <h3 style="color: #1565c0; margin-top: 0;">📚 Course Overview</h3>
-            <p style="color: #1565c0; margin-bottom: 10px;">Your 26-week journey includes:</p>
+            <h3 style="color: #1565c0; margin-top: 0;">📚 Challenge Overview</h3>
+            <p style="color: #1565c0; margin-bottom: 10px;">Your 30-day journey includes:</p>
             <ul style="color: #1565c0; line-height: 1.6;">
-              <li><strong>Weeks 1-8:</strong> Foundation - Dart & Flutter basics</li>
-              <li><strong>Weeks 9-16:</strong> Intermediate - State management & APIs</li>
-              <li><strong>Weeks 17-26:</strong> Advanced - Animations, testing & deployment</li>
+              <li><strong>Days 1-6:</strong> Dart & Flutter foundations</li>
+              <li><strong>Days 7-12:</strong> Real mobile app development</li>
+              <li><strong>Days 13-18:</strong> Backend integration & full-stack</li>
+              <li><strong>Days 19-30:</strong> Advanced topics & capstone project</li>
             </ul>
           </div>
           
