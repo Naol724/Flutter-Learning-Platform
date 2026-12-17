@@ -132,11 +132,9 @@ if (process.env.DATABASE_URL) {
 db.authenticate()
   .then(() => {
     console.log('✅ Database connected successfully');
-    // Don't sync in production, tables should already exist
-    if (process.env.NODE_ENV === 'development') {
-      return db.sync({ alter: false }); // Don't alter existing tables
-    }
-    return Promise.resolve();
+    // Create any missing tables (never alters existing ones) so fresh
+    // deployments (e.g. Render + new Postgres) work out of the box.
+    return db.sync({ alter: false });
   })
   .then(() => {
     server.listen(PORT, '0.0.0.0', () => {
