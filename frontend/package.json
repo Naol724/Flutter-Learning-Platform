@@ -1,9 +1,9 @@
 {
-  "name": "flutter-learning-platform-frontend",
+  "name": "flutter",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Frontend web application for Flutter Learning Platform",
+  "description": "Flutter - 30-day mobile app development challenge platform",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
