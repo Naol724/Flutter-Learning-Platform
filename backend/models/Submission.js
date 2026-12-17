@@ -11,7 +11,7 @@ const Submission = sequelize.define('Submission', {
     type: DataTypes.INTEGER,
     allowNull: false,
     references: {
-      model: 'User',
+      model: 'users',
       key: 'id'
     }
   },
@@ -19,7 +19,7 @@ const Submission = sequelize.define('Submission', {
     type: DataTypes.INTEGER,
     allowNull: false,
     references: {
-      model: 'Week',
+      model: 'weeks',
       key: 'id'
     }
   },
@@ -78,7 +78,7 @@ const Submission = sequelize.define('Submission', {
     type: DataTypes.INTEGER,
     allowNull: true,
     references: {
-      model: 'User',
+      model: 'users',
       key: 'id'
     }
   }
