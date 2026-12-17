@@ -4,6 +4,7 @@ const { User } = require('../models');
 const { Op } = require('sequelize');
 const { sendVerificationEmail } = require('../services/emailService');
 const { generateOTPWith10MinExpiration, isOTPExpired } = require('../utils/otpGenerator');
+const schedule = require('../services/schedule');
 
 // Generate JWT tokens
 const generateTokens = (userId) => {
@@ -49,6 +50,8 @@ const register = async (req, res) => {
       role: 'student',
       isEmailVerified: true,
       isVerified: true
+      // challengeStartDate stays null until the student actually starts
+      // learning Day 1 (or an admin assigns a date).
     });
 
     // Generate tokens for immediate login
