@@ -1,5 +1,10 @@
 const { Sequelize } = require('sequelize');
+const dns = require('dns');
 require('dotenv').config();
+
+// Prefer IPv4: hosts like Supabase resolve to IPv6-only addresses which are
+// unreachable from IPv4-only networks (e.g. Render).
+dns.setDefaultResultOrder('ipv4first');
 
 // Determine if we're using a connection URL (production) or individual credentials (development)
 let databaseUrl = process.env.DATABASE_URL;
