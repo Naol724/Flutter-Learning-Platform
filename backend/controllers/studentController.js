@@ -1,55 +1,17 @@
 const { User, Phase, Week, Content, Submission, Progress, Certificate } = require('../models');
 const { Op } = require('sequelize');
+const { getChallengeState, canAccessDay, getSectionStatus, loadContext, recomputeDayCompletion, ensureChallengeStarted } = require('../services/progressEngine');
+const schedule = require('../services/schedule');
 
-// Get student dashboard data
+// Get student dashboard data (30-day challenge state)
 const getDashboard = async (req, res) => {
   try {
     const userId = req.user.id;
 
-    // Get user with current progress
-    const user = await User.findByPk(userId, {
-      attributes: { exclude: ['password', 'refreshToken'] }
-    });
-
-    // Get all phases with weeks
-    const phases = await Phase.findAll({
-      include: [{
-        model: Week,
-        as: 'weeks',
-        include: [{
-          model: Content,
-          as: 'content'
-        }, {
-          model: Progress,
-          as: 'progress',
-          where: { userId },
-          required: false
-        }]
-      }],
-      order: [['number', 'ASC'], [{ model: Week, as: 'weeks' }, 'weekNumber', 'ASC']]
-    });
-
-    // Calculate overall progress
-    const totalWeeks = await Week.count();
-    const completedWeeks = await Progress.count({
-      where: { userId, completed: true }
-    });
-
-    const overallProgress = totalWeeks > 0 ? Math.round((completedWeeks / totalWeeks) * 100) : 0;
-
-    // Get current week info
-    const currentWeek = await Week.findOne({
-      where: { weekNumber: user.currentWeek },
-      include: [{
-        model: Content,
-        as: 'content'
-      }, {
-        model: Progress,
-        as: 'progress',
-        where: { userId },
-        required: false
-      }]
-    });
+    const state = await getChallengeState(userId);
+    if (!state) {
+      return res.status(404).json({ message: 'User not found' });
+    }
 
     // Get recent submissions
     const recentSubmissions = await Submission.findAll({
@@ -63,51 +25,51 @@ const getDashboard = async (req, res) => {
       limit: 5
     });
 
-    // Check if eligible for certificate
     const certificate = await Certificate.findOne({ where: { userId } });
 
-    // Ensure resources are properly serialized in phases data
-    phases.forEach(phase => {
-      phase.weeks.forEach(week => {
-        if (week.content) {
-          if (week.content.resources && typeof week.content.resources === 'string') {
-            week.content.resources = JSON.parse(week.content.resources);
-          }
-          if (week.content.multipleChoiceQuestions && typeof week.content.multipleChoiceQuestions === 'string') {
-            week.content.multipleChoiceQuestions = JSON.parse(week.content.multipleChoiceQuestions);
-          }
-        }
-      });
-    });
-
-    // Ensure resources are properly serialized in current week
-    if (currentWeek && currentWeek.content) {
-      if (currentWeek.content.resources && typeof currentWeek.content.resources === 'string') {
-        currentWeek.content.resources = JSON.parse(currentWeek.content.resources);
-      }
-      if (currentWeek.content.multipleChoiceQuestions && typeof currentWeek.content.multipleChoiceQuestions === 'string') {
-        currentWeek.content.multipleChoiceQuestions = JSON.parse(currentWeek.content.multipleChoiceQuestions);
-      }
-    }
-
     res.json({
-      user,
-      phases,
-      currentWeek,
-      overallProgress,
-      completedWeeks,
-      totalWeeks,
+      ...state,
       recentSubmissions,
-      certificate,
-      stats: {
-        totalPoints: user.totalPoints,
-        currentPhase: user.currentPhase,
-        currentWeek: user.currentWeek
-      }
+      certificate
     });
   } catch (error) {
     console.error('Dashboard error:', error);
     res.status(500).json({ message: 'Failed to load dashboard', error: error.message });
+  }
+};
+
+// Mark a learning section (instruction/notes) as complete for a day
+const completeSection = async (req, res) => {
+  try {
+    const { weekId } = req.params;
+    const { section } = req.body; // 'instruction' | 'notes'
+    const userId = req.user.id;
+
+    if (!['instruction', 'notes'].includes(section)) {
+      return res.status(400).json({ message: 'Invalid section. Use instruction or notes.' });
+    }
+
+    const access = await canAccessDay(userId, weekId);
+    if (!access.allowed) {
+      return res.status(403).json({ message: `Cannot update this day: ${access.reason}` });
+    }
+
+    // First real learning activity starts the student's 30-day clock
+    await ensureChallengeStarted(userId);
+
+    const progress = await Progress.findOrCreate({
+      where: { userId, weekId },
+      defaults: { isLocked: false }
+    }).then(([p]) => p);
+
+    const field = section === 'instruction' ? 'instructionCompleted' : 'notesCompleted';
+    const atField = section === 'instruction' ? 'instructionCompletedAt' : 'notesCompletedAt';
+    await progress.update({ [field]: true, [atField]: new Date() });
+
+    res.json({ message: `${section} marked complete`, progress });
+  } catch (error) {
+    console.error('Complete section error:', error);
+    res.status(500).json({ message: 'Failed to update section', error: error.message });
   }
 };
 
@@ -139,12 +101,18 @@ const getWeekDetails = async (req, res) => {
     });
 
     if (!week) {
-      return res.status(404).json({ message: 'Week not found' });
+      return res.status(404).json({ message: 'Day not found' });
+    }
+
+    // Enforce sequential access / schedule / publish rules server-side
+    const access = await canAccessDay(userId, weekId);
+    if (!access.allowed) {
+      return res.status(403).json({ message: access.reason || 'This day is not accessible' });
     }
 
     const progress = week.progress?.[0];
     if (progress?.isLocked && req.user.role !== 'admin') {
-      return res.status(403).json({ message: 'Week is locked. Complete previous weeks first.' });
+      return res.status(403).json({ message: 'Day is locked. Complete previous days first.' });
     }
 
     // Ensure resources is properly serialized as JSON
@@ -192,6 +160,14 @@ const submitAssignment = async (req, res) => {
       return res.status(400).json({ message: 'Week ID is required' });
     }
 
+    // Enforce day access before accepting an assignment
+    const access = await canAccessDay(userId, weekId);
+    if (!access.allowed) {
+      return res.status(403).json({ message: access.reason || 'This day is not accessible' });
+    }
+
+    await ensureChallengeStarted(userId);
+
     // Check if week exists and is unlocked
     const week = await Week.findByPk(weekId, {
       include: [{
@@ -206,22 +182,32 @@ const submitAssignment = async (req, res) => {
     });
 
     if (!week) {
-      return res.status(404).json({ message: 'Week not found' });
+      return res.status(404).json({ message: 'Day not found' });
     }
 
     const progress = week.progress?.[0];
     if (progress?.isLocked) {
-      return res.status(403).json({ message: 'Week is locked' });
+      return res.status(403).json({ message: 'Day is locked' });
     }
 
     // Check if assignment deadline has passed
     const deadline = week.content?.assignmentDeadline;
     const isOnTime = !deadline || new Date() <= new Date(deadline);
 
-    // Create submission
+    // A pending submission (status 'submitted') can be edited and resubmitted
+    // until the admin reviews it. Once reviewed/approved/rejected it is locked.
+    const existingSubmission = await Submission.findOne({
+      where: { userId, weekId },
+      order: [['submittedAt', 'DESC']]
+    });
+
+    if (existingSubmission && existingSubmission.status !== 'submitted') {
+      return res.status(403).json({
+        message: 'This assignment has already been reviewed by the admin and can no longer be edited.'
+      });
+    }
+
     const submissionData = {
-      userId,
-      weekId,
       description,
       githubUrl,
       submissionType: req.file ? 'file' : 'text',
@@ -237,23 +223,30 @@ const submitAssignment = async (req, res) => {
       submissionData.fileSize = req.file.size;
     }
 
-    const submission = await Submission.create(submissionData);
-
-    // Update progress
-    if (progress) {
-      await progress.update({
-        assignmentSubmitted: true,
-        assignmentSubmittedAt: new Date()
-      });
+    let submission;
+    let wasUpdate = false;
+    if (existingSubmission) {
+      await existingSubmission.update(submissionData);
+      submission = existingSubmission;
+      wasUpdate = true;
     } else {
-      await Progress.create({
-        userId,
-        weekId,
-        assignmentSubmitted: true,
-        assignmentSubmittedAt: new Date(),
-        isLocked: false
-      });
+      submission = await Submission.create({ userId, weekId, ...submissionData });
     }
+
+    // Update progress - assignment now pending admin review
+    const progressRecord = progress || await Progress.create({
+      userId,
+      weekId,
+      isLocked: false
+    });
+    await progressRecord.update({
+      assignmentSubmitted: true,
+      assignmentSubmittedAt: new Date(),
+      assignmentApproved: false
+    });
+
+    // Recompute day completion (assignment still needs approval)
+    await recomputeDayCompletion(userId, weekId);
 
     // Send notification to admin
     const io = req.app.get('io');
@@ -265,8 +258,8 @@ const submitAssignment = async (req, res) => {
       weekTitle: week.title
     });
 
-    res.status(201).json({
-      message: 'Assignment submitted successfully',
+    res.status(wasUpdate ? 200 : 201).json({
+      message: wasUpdate ? 'Submission updated successfully' : 'Assignment submitted successfully',
       submission,
       isOnTime
     });
@@ -280,8 +273,17 @@ const submitAssignment = async (req, res) => {
 const updateVideoProgress = async (req, res) => {
   try {
     const { weekId } = req.params;
-    const { progress: videoProgress, completed } = req.body;
+    const { progress: progressField, videoProgress: videoProgressField, completed } = req.body;
+    const videoProgress = videoProgressField !== undefined ? videoProgressField : progressField;
     const userId = req.user.id;
+
+    // Enforce day access
+    const access = await canAccessDay(userId, weekId);
+    if (!access.allowed) {
+      return res.status(403).json({ message: access.reason || 'This day is not accessible' });
+    }
+
+    await ensureChallengeStarted(userId);
 
     // Find or create progress record
     let progress = await Progress.findOne({
@@ -298,7 +300,7 @@ const updateVideoProgress = async (req, res) => {
 
     // Update video progress
     const updateData = {
-      videoProgress: Math.min(100, Math.max(0, videoProgress))
+      videoProgress: Math.round(Math.min(100, Math.max(0, videoProgress || 0)))
     };
 
     // If video is completed (>90% watched), award points
@@ -306,11 +308,17 @@ const updateVideoProgress = async (req, res) => {
       const week = await Week.findByPk(weekId);
       updateData.videoWatched = true;
       updateData.videoWatchedAt = new Date();
-      updateData.videoPoints = week.videoPoints;
-      updateData.points = progress.points - progress.videoPoints + week.videoPoints;
+      updateData.videoPoints = week.videoPoints || 0;
+      updateData.points = Math.min(
+        (progress.points || 0) - (progress.videoPoints || 0) + (week.videoPoints || 0),
+        week.maxPoints || 100
+      );
     }
 
     await progress.update(updateData);
+
+    // Recompute day completion
+    await recomputeDayCompletion(userId, weekId);
 
     // Update user total points
     const totalPoints = await Progress.sum('points', {
@@ -328,59 +336,44 @@ const updateVideoProgress = async (req, res) => {
   }
 };
 
-// Get student progress summary
+// Get student progress summary (30-day challenge)
 const getProgressSummary = async (req, res) => {
   try {
     const userId = req.user.id;
+    const state = await getChallengeState(userId);
 
-    // Get progress by phase
-    const phases = await Phase.findAll({
-      include: [{
-        model: Week,
-        as: 'weeks',
-        include: [{
-          model: Progress,
-          as: 'progress',
-          where: { userId },
-          required: false
-        }]
-      }],
-      order: [['number', 'ASC']]
-    });
-
-    const progressSummary = phases.map(phase => {
-      const weeks = phase.weeks;
-      const totalWeeks = weeks.length;
-      const completedWeeks = weeks.filter(week => 
-        week.progress?.[0]?.completed
-      ).length;
-      
-      const totalPossiblePoints = weeks.reduce((sum, week) => sum + week.maxPoints, 0);
-      const earnedPoints = weeks.reduce((sum, week) => 
-        sum + (week.progress?.[0]?.points || 0), 0
-      );
-
-      const progressPercentage = totalPossiblePoints > 0 
-        ? Math.round((earnedPoints / totalPossiblePoints) * 100) 
-        : 0;
-
-      return {
+    res.json({
+      schedule: state.schedule,
+      stats: state.stats,
+      progressSummary: state.phases.map(p => ({
         phase: {
-          id: phase.id,
-          number: phase.number,
-          title: phase.title,
-          color: phase.color
+          id: p.id,
+          number: p.number,
+          title: p.title,
+          color: p.color,
+          description: p.description
         },
-        totalWeeks,
-        completedWeeks,
-        totalPossiblePoints,
-        earnedPoints,
-        progressPercentage,
-        isCompleted: completedWeeks === totalWeeks && progressPercentage >= phase.requiredPointsPercentage
-      };
+        startDay: p.startDay,
+        endDay: p.endDay,
+        totalWeeks: p.totalDays,
+        completedWeeks: p.completedDays,
+        totalPossiblePoints: p.totalPossiblePoints,
+        earnedPoints: p.earnedPoints,
+        progressPercentage: p.progressPercentage,
+        isCompleted: p.completed,
+        unlocked: p.unlocked
+      })),
+      days: state.days.map(d => ({
+        id: d.id,
+        dayNumber: d.dayNumber,
+        phaseNumber: d.phaseNumber,
+        title: d.title,
+        scheduledDate: d.scheduledDate,
+        status: d.status,
+        completed: d.completed,
+        sections: d.sections
+      }))
     });
-
-    res.json({ progressSummary });
   } catch (error) {
     console.error('Get progress summary error:', error);
     res.status(500).json({ message: 'Failed to get progress summary', error: error.message });
@@ -649,6 +642,7 @@ const deleteSubmission = async (req, res) => {
 
 module.exports = {
   getDashboard,
+  completeSection,
   getWeekDetails,
   submitAssignment,
   updateVideoProgress,
