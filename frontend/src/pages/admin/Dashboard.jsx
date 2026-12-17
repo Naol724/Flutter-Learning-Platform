@@ -127,7 +127,7 @@ const AdminDashboard = () => {
         <div className="bg-gradient-to-r from-primary-500 to-primary-600 rounded-xl p-4 sm:p-6 text-white">
           <h1 className="text-sm sm:text-base lg:text-xl font-bold mb-1 sm:mb-2">Admin Dashboard</h1>
           <p className="text-primary-100 text-[10px] sm:text-xs">
-            Manage your Flutter Learning Platform
+            Manage the Flutter challenge platform
           </p>
         </div>
 
@@ -231,7 +231,7 @@ const AdminDashboard = () => {
                             {submission.user.name}
                           </p>
                           <p className="text-xs sm:text-sm text-gray-600">
-                            Week {submission.week.weekNumber}: {submission.week.title}
+                            Day {submission.week.weekNumber}: {submission.week.title}
                           </p>
                           <p className="text-xs text-gray-500">
                             {submission.type === 'quiz' ? 'Quiz' : 'Assignment'} • {format(new Date(submission.submittedAt), 'MMM d, yyyy h:mm a')}
@@ -311,7 +311,11 @@ const AdminDashboard = () => {
                           <div>
                             <p className="font-medium text-gray-900 text-sm sm:text-base">{student.name}</p>
                             <p className="text-xs sm:text-sm text-gray-600">
-                              Phase {student.currentPhase}, Week {student.currentWeek}
+                              {student.challengeComplete
+                                ? 'Challenge complete'
+                                : student.currentPhase
+                                  ? `Phase ${student.currentPhase}, Day ${student.currentDay}`
+                                  : 'Not started'}
                             </p>
                           </div>
                         </div>
@@ -381,31 +385,49 @@ const AdminDashboard = () => {
         <div className="card p-4 lg:p-6">
           <h2 className="text-sm sm:text-lg font-bold text-gray-900 mb-3 sm:mb-4">Course Overview</h2>
           
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-6">
             <div className="text-center p-3 sm:p-4 bg-success-50 rounded-lg">
               <div className="text-2xl sm:text-3xl mb-1 sm:mb-2">🌱</div>
-              <h3 className="text-xs sm:text-sm font-semibold text-success-900">Phase 1: Foundation</h3>
-              <p className="text-[10px] sm:text-xs text-success-700">Weeks 1-8</p>
+              <h3 className="text-xs sm:text-sm font-semibold text-success-900">Phase 1</h3>
+              <p className="text-[10px] sm:text-xs text-success-700">Days 1-6</p>
               <p className="text-[9px] sm:text-xs text-success-600 mt-1">
-                Dart basics & Flutter fundamentals
+                Dart & Flutter foundations
               </p>
             </div>
-            
+
             <div className="text-center p-3 sm:p-4 bg-warning-50 rounded-lg">
               <div className="text-2xl sm:text-3xl mb-1 sm:mb-2">🚀</div>
-              <h3 className="text-xs sm:text-sm font-semibold text-warning-900">Phase 2: Intermediate</h3>
-              <p className="text-[10px] sm:text-xs text-warning-700">Weeks 9-16</p>
+              <h3 className="text-xs sm:text-sm font-semibold text-warning-900">Phase 2</h3>
+              <p className="text-[10px] sm:text-xs text-warning-700">Days 7-12</p>
               <p className="text-[9px] sm:text-xs text-warning-600 mt-1">
-                State management & APIs
+                Real app development
               </p>
             </div>
-            
+
             <div className="text-center p-3 sm:p-4 bg-primary-50 rounded-lg">
-              <div className="text-2xl sm:text-3xl mb-1 sm:mb-2">🎯</div>
-              <h3 className="text-xs sm:text-sm font-semibold text-primary-900">Phase 3: Advanced</h3>
-              <p className="text-[10px] sm:text-xs text-primary-700">Weeks 17-26</p>
+              <div className="text-2xl sm:text-3xl mb-1 sm:mb-2">🔗</div>
+              <h3 className="text-xs sm:text-sm font-semibold text-primary-900">Phase 3</h3>
+              <p className="text-[10px] sm:text-xs text-primary-700">Days 13-18</p>
               <p className="text-[9px] sm:text-xs text-primary-600 mt-1">
-                Testing, deployment & portfolio
+                Backend integration
+              </p>
+            </div>
+
+            <div className="text-center p-3 sm:p-4 bg-purple-50 rounded-lg">
+              <div className="text-2xl sm:text-3xl mb-1 sm:mb-2">⚡</div>
+              <h3 className="text-xs sm:text-sm font-semibold text-purple-900">Phase 4</h3>
+              <p className="text-[10px] sm:text-xs text-purple-700">Days 19-24</p>
+              <p className="text-[9px] sm:text-xs text-purple-600 mt-1">
+                Advanced & professional dev
+              </p>
+            </div>
+
+            <div className="text-center p-3 sm:p-4 bg-yellow-50 rounded-lg">
+              <div className="text-2xl sm:text-3xl mb-1 sm:mb-2">🎯</div>
+              <h3 className="text-xs sm:text-sm font-semibold text-yellow-900">Phase 5</h3>
+              <p className="text-[10px] sm:text-xs text-yellow-700">Days 25-30</p>
+              <p className="text-[9px] sm:text-xs text-yellow-600 mt-1">
+                Final project & portfolio
               </p>
             </div>
           </div>
