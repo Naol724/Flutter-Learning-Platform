@@ -11,7 +11,7 @@ const QuizSubmission = sequelize.define('QuizSubmission', {
     type: DataTypes.INTEGER,
     allowNull: false,
     references: {
-      model: 'User',
+      model: 'users',
       key: 'id'
     }
   },
@@ -19,7 +19,7 @@ const QuizSubmission = sequelize.define('QuizSubmission', {
     type: DataTypes.INTEGER,
     allowNull: false,
     references: {
-      model: 'Week',
+      model: 'weeks',
       key: 'id'
     }
   },
