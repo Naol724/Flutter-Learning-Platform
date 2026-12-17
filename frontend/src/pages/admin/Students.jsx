@@ -73,6 +73,17 @@ const Students = () => {
     }
   }
 
+  const handleSetStartDate = async (studentId, value) => {
+    if (!value) return
+    try {
+      await adminAPI.setChallengeStartDate(studentId, value)
+      toast.success('Challenge start date updated')
+      loadStudents()
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to update start date')
+    }
+  }
+
   const handleDeleteUser = async (userId, userName) => {
     try {
       const confirmed = window.confirm(`Are you sure you want to delete ${userName}? This action cannot be undone.`)
@@ -156,6 +167,9 @@ const Students = () => {
                           Points
                         </th>
                         <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Challenge Start
+                        </th>
+                        <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">
                           Last Active
                         </th>
                         <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -194,7 +208,7 @@ const Students = () => {
                                 showPercentage={false}
                               />
                               <div className="text-[10px] sm:text-xs text-gray-500 mt-1">
-                                {student.completedWeeks}/{student.totalWeeks} weeks
+                                {student.completedWeeks}/{student.totalWeeks} days
                               </div>
                             </div>
                           </td>
@@ -202,11 +216,19 @@ const Students = () => {
                             <div className="flex items-center">
                               <AcademicCapIcon className="w-3 h-3 sm:w-4 sm:h-4 text-gray-400 mr-1" />
                               <span className="text-xs sm:text-sm text-gray-900">
-                                Phase {student.currentPhase}
+                                {student.challengeComplete
+                                  ? 'Completed'
+                                  : student.currentPhaseLive
+                                    ? `Phase ${student.currentPhaseLive}`
+                                    : 'Not started'}
                               </span>
                             </div>
                             <div className="text-[10px] sm:text-xs text-gray-500">
-                              Week {student.currentWeek}
+                              {student.challengeComplete
+                                ? 'All 30 days done'
+                                : student.currentDay
+                                  ? `Day ${student.currentDay}`
+                                  : 'Awaiting start'}
                             </div>
                           </td>
                           <td className="px-3 sm:px-6 py-2 sm:py-4 whitespace-nowrap">
@@ -216,6 +238,15 @@ const Students = () => {
                                 {student.totalPoints}
                               </span>
                             </div>
+                          </td>
+                          <td className="px-3 sm:px-6 py-2 sm:py-4 whitespace-nowrap">
+                            <input
+                              type="date"
+                              defaultValue={student.challengeStartDate ? String(student.challengeStartDate).slice(0, 10) : ''}
+                              onChange={(e) => handleSetStartDate(student.id, e.target.value)}
+                              className="input text-[10px] sm:text-xs py-1 px-2 w-32"
+                              title="Challenge start date (schedule begins on/after this date, skipping Sundays)"
+                            />
                           </td>
                           <td className="px-3 sm:px-6 py-2 sm:py-4 whitespace-nowrap text-[10px] sm:text-xs text-gray-500">
                             {student.lastLoginAt 
