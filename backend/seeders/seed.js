@@ -5,18 +5,31 @@ const seedDatabase = async () => {
   try {
     console.log('🌱 Starting database seeding...');
 
-    // Sync database (be careful in production!)
-    await sequelize.sync({ force: true });
+    // Sync database (creates missing tables without dropping existing data)
+    await sequelize.sync();
     console.log('✅ Database synced');
 
-    // Create admin user
-    const admin = await User.create({
-      email: 'admin@example.com',
-      password: 'admin123',
-      name: 'Course Administrator',
-      role: 'admin'
+    // Create admin user (skip if already exists)
+    const [admin] = await User.findOrCreate({
+      where: { email: 'admin@example.com' },
+      defaults: {
+        password: 'admin123',
+        name: 'Course Administrator',
+        role: 'admin',
+        isVerified: true,
+        isEmailVerified: true
+      }
     });
-    console.log('✅ Admin user created');
+    console.log('✅ Admin user ready');
+
+    // Skip content creation if already seeded
+    if (await Phase.count() > 0) {
+      console.log('ℹ️  Course content already exists, skipping seed data');
+      console.log('\n📋 Login Credentials:');
+      console.log('Admin: admin@example.com / admin123');
+      console.log('Student: student@example.com / student123');
+      return;
+    }
 
     // Create phases
     const phases = await Phase.bulkCreate([
@@ -132,22 +145,27 @@ const seedDatabase = async () => {
     await Content.bulkCreate(contentData);
     console.log('✅ Content created');
 
-    // Create a sample student for testing
-    const student = await User.create({
-      email: 'student@example.com',
-      password: 'student123',
-      name: 'John Doe',
-      role: 'student',
-      currentPhase: 1,
-      currentWeek: 1
+    // Create a sample student for testing (skip if already exists)
+    const [student] = await User.findOrCreate({
+      where: { email: 'student@example.com' },
+      defaults: {
+        password: 'student123',
+        name: 'John Doe',
+        role: 'student',
+        currentPhase: 1,
+        currentWeek: 1,
+        isVerified: true,
+        isEmailVerified: true
+      }
     });
 
     // Unlock first week for the sample student
-    await Progress.create({
-      userId: student.id,
-      weekId: weeks[0].id,
-      isLocked: false,
-      unlockedAt: new Date()
+    await Progress.findOrCreate({
+      where: { userId: student.id, weekId: weeks[0].id },
+      defaults: {
+        isLocked: false,
+        unlockedAt: new Date()
+      }
     });
 
     console.log('✅ Sample student created with first week unlocked');
