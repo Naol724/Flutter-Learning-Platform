@@ -4,6 +4,7 @@ const { authenticateToken } = require('../middleware/auth');
 const {
   register,
   login,
+  googleLogin,
   refreshToken,
   logout,
   getProfile,
@@ -51,6 +52,8 @@ const updateProfileValidation = [
 // Routes
 router.post('/register', registerValidation, register);
 router.post('/login', loginValidation, login);
+router.post('/google', googleLogin);
+router.get('/me', authenticateToken, getProfile);
 router.post('/refresh-token', refreshToken);
 router.post('/logout', authenticateToken, logout);
 router.get('/profile', authenticateToken, getProfile);
