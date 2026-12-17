@@ -7,6 +7,14 @@ const http = require('http');
 const socketIo = require('socket.io');
 require('dotenv').config();
 
+// Default to production when NODE_ENV is unset; on Render also treat a
+// leftover 'development' value as production so error details stay hidden
+// and real SMTP is used instead of the Ethereal test account.
+if (process.env.RENDER === 'true' && (!process.env.NODE_ENV || process.env.NODE_ENV === 'development')) {
+  process.env.NODE_ENV = 'production';
+}
+process.env.NODE_ENV = process.env.NODE_ENV || 'production';
+
 const db = require('./config/db');
 const authRoutes = require('./routes/auth');
 const studentRoutes = require('./routes/student');
@@ -18,10 +26,25 @@ const quizRoutes = require('./routes/quiz');
 const app = express();
 const server = http.createServer(app);
 
-// Socket.IO configuration
-const socketOrigins = process.env.CORS_ORIGINS 
-  ? process.env.CORS_ORIGINS.split(',')
+// CORS origin handling — shared by Express and Socket.IO.
+// CORS_ORIGINS accepts exact origins plus the wildcard entry "*.vercel.app"
+// which allows any Vercel deployment URL (handy when the frontend URL changes).
+const allowedOrigins = process.env.CORS_ORIGINS
+  ? process.env.CORS_ORIGINS.split(',').map((o) => o.trim())
   : ["http://localhost:5173", "http://localhost:5175", "http://localhost:5176"];
+
+const isAllowedOrigin = (origin) => {
+  if (allowedOrigins.includes('*.vercel.app') && origin.endsWith('.vercel.app')) return true;
+  return allowedOrigins.includes(origin);
+};
+
+const socketOrigins = (origin, callback) => {
+  if (!origin || isAllowedOrigin(origin) || process.env.NODE_ENV === 'development') {
+    callback(null, true);
+  } else {
+    callback(new Error('Not allowed by CORS'));
+  }
+};
 
 const io = socketIo(server, {
   cors: {
@@ -40,11 +63,7 @@ const corsOptions = {
     // Allow requests with no origin (mobile apps, Postman, etc.)
     if (!origin) return callback(null, true);
     
-    const allowedOrigins = process.env.CORS_ORIGINS 
-      ? process.env.CORS_ORIGINS.split(',')
-      : ["http://localhost:5173", "http://localhost:5175", "http://localhost:5176"];
-    
-    if (allowedOrigins.indexOf(origin) !== -1 || process.env.NODE_ENV === 'development') {
+    if (isAllowedOrigin(origin) || process.env.NODE_ENV === 'development') {
       callback(null, true);
     } else {
       callback(new Error('Not allowed by CORS'));
@@ -60,7 +79,7 @@ app.use(cors(corsOptions));
 // Rate limiting
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100 // limit each IP to 100 requests per windowMs
+  max: 1000 // per IP — a whole class may share one school/NAT IP
 });
 app.use(limiter);
 
