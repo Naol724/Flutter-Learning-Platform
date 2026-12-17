@@ -462,7 +462,7 @@ const Submissions = () => {
                         <h4 className="font-semibold text-gray-900 mb-2">Uploaded File</h4>
                         <button
                           onClick={() => {
-                            const apiBaseUrl = import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:5001'
+                            const apiBaseUrl = (import.meta.env.VITE_API_URL || '/api').replace(/\/api\/?$/, '')
                             const fileUrl = `${apiBaseUrl}/uploads/assignments/${viewingSubmission.filePath}`
                             window.open(fileUrl, '_blank')
                           }}
