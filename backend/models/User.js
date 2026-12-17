@@ -42,6 +42,10 @@ const User = sequelize.define('User', {
     type: DataTypes.INTEGER,
     defaultValue: 1
   },
+  challengeStartDate: {
+    type: DataTypes.DATEONLY,
+    allowNull: true
+  },
   totalPoints: {
     type: DataTypes.INTEGER,
     defaultValue: 0
