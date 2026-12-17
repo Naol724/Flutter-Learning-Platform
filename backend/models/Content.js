@@ -12,7 +12,7 @@ const Content = sequelize.define('Content', {
     allowNull: false,
     unique: true,
     references: {
-      model: 'Week',
+      model: 'weeks',
       key: 'id'
     }
   },
@@ -75,6 +75,10 @@ const Content = sequelize.define('Content', {
   assignmentGradingCriteria: {
     type: DataTypes.TEXT,
     allowNull: true
+  },
+  assignmentRequiresApproval: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: true
   },
   // Legacy fields for backward compatibility
   videoUrl: {
