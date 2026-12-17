@@ -3,6 +3,41 @@ const { Op } = require('sequelize');
 const { generateCertificate } = require('../utils/certificateGenerator');
 const { sendCertificateEmail } = require('../utils/mailer');
 
+// Compute per-student challenge stats (completed days, current day/phase)
+// from Progress + Week tables. weekNumber is the global learning day 1-30.
+const getStudentDayStats = async (userIds) => {
+  const weeks = await Week.findAll({ attributes: ['id', 'weekNumber'] });
+  const weekNumById = new Map(weeks.map(w => [w.id, w.weekNumber]));
+  const allDayNumbers = weeks.map(w => w.weekNumber).sort((a, b) => a - b);
+
+  const progresses = await Progress.findAll({
+    where: { userId: userIds },
+    attributes: ['userId', 'weekId', 'completed']
+  });
+
+  const byUser = new Map();
+  progresses.forEach(p => {
+    if (!byUser.has(p.userId)) byUser.set(p.userId, new Set());
+    const dayNum = weekNumById.get(p.weekId);
+    if (p.completed && dayNum) byUser.get(p.userId).add(dayNum);
+  });
+
+  const statsMap = new Map();
+  userIds.forEach(uid => {
+    const completed = byUser.get(uid) || new Set();
+    const completedDays = completed.size;
+    const nextDay = allDayNumbers.find(d => !completed.has(d)) || null;
+    statsMap.set(uid, {
+      completedDays,
+      totalDays: allDayNumbers.length,
+      currentDay: nextDay,
+      currentPhase: nextDay ? Math.ceil(nextDay / 6) : null,
+      challengeComplete: nextDay === null && allDayNumbers.length > 0
+    });
+  });
+  return statsMap;
+};
+
 // Get admin dashboard
 const getDashboard = async (req, res) => {
   try {
@@ -18,16 +53,15 @@ const getDashboard = async (req, res) => {
       } 
     });
     
-    const pendingSubmissions = await Submission.count({ 
-      where: { status: 'submitted' } 
+    // Only assignment submissions need admin review; quizzes are auto-graded
+    const pendingSubmissions = await Submission.count({
+      where: { status: 'submitted' }
     });
-    
-    const pendingQuizSubmissions = await QuizSubmission.count();
-    
+
     const totalSubmissions = await Submission.count() + await QuizSubmission.count();
     const certificatesIssued = await Certificate.count();
 
-    // Get recent submissions (assignments only for dashboard)
+    // Get recent submissions needing review (pending assignments)
     const recentAssignmentSubmissions = await Submission.findAll({
       where: { status: 'submitted' },
       include: [
@@ -59,16 +93,23 @@ const getDashboard = async (req, res) => {
       limit: 10
     });
 
+    // Enrich with live challenge stats (currentPhase/currentWeek columns are stale)
+    const dayStats = await getStudentDayStats(students.map(s => s.id));
+    const topStudents = students.map(s => ({
+      ...s.toJSON(),
+      ...(dayStats.get(s.id) || {})
+    }));
+
     res.json({
       stats: {
         totalStudents,
         activeStudents,
-        pendingSubmissions: pendingSubmissions + pendingQuizSubmissions,
+        pendingSubmissions,
         totalSubmissions,
         certificatesIssued
       },
-      recentSubmissions: recentAssignmentSubmissions,
-      topStudents: students
+      recentSubmissions: recentAssignmentSubmissions.map(s => ({ ...s.toJSON(), type: 'assignment' })),
+      topStudents
     });
   } catch (error) {
     console.error('Admin dashboard error:', error);
@@ -175,24 +216,25 @@ const getStudents = async (req, res) => {
       offset: parseInt(offset)
     });
 
-    // Get progress for each student
-    const studentsWithProgress = await Promise.all(
-      students.map(async (student) => {
-        const totalWeeks = await Week.count();
-        const completedWeeks = await Progress.count({
-          where: { userId: student.id, completed: true }
-        });
-        
-        const progressPercentage = totalWeeks > 0 ? Math.round((completedWeeks / totalWeeks) * 100) : 0;
-        
-        return {
-          ...student.toJSON(),
-          progressPercentage,
-          completedWeeks,
-          totalWeeks
-        };
-      })
-    );
+    // Get live challenge stats for each student (currentPhase/currentWeek columns are stale)
+    const dayStats = await getStudentDayStats(students.map(s => s.id));
+
+    const studentsWithProgress = students.map((student) => {
+      const stats = dayStats.get(student.id) || {};
+      const progressPercentage = stats.totalDays
+        ? Math.round(((stats.completedDays || 0) / stats.totalDays) * 100)
+        : 0;
+
+      return {
+        ...student.toJSON(),
+        progressPercentage,
+        completedWeeks: stats.completedDays || 0,
+        totalWeeks: stats.totalDays || 0,
+        currentDay: stats.currentDay ?? null,
+        currentPhaseLive: stats.currentPhase ?? null,
+        challengeComplete: !!stats.challengeComplete
+      };
+    });
 
     res.json({
       students: studentsWithProgress,
@@ -313,12 +355,12 @@ const getSubmissions = async (req, res) => {
       order: [['submittedAt', 'DESC']]
     });
 
-    // For quiz submissions, determine status based on whether they have been reviewed
-    // Quiz submissions are considered 'submitted' until they receive a score > 0
+    // Quizzes are auto-graded by the system — mark them 'reviewed' so they
+    // never appear as pending admin reviews.
     quizSubmissions = quizSubmissions.map(quiz => ({
       ...quiz.toJSON(),
       type: 'quiz',
-      status: quiz.score > 0 ? 'reviewed' : 'submitted'
+      status: 'reviewed'
     }));
 
     // Apply status filtering for quiz submissions if needed
@@ -422,35 +464,34 @@ const reviewSubmission = async (req, res) => {
 
     // Update submission based on type
     if (submissionType === 'quiz') {
-      // Update quiz submission
+      // QuizSubmission has no status/feedback columns — only the score is adjustable
       await submission.update({
-        score: parseInt(score),
-        feedback,
-        status, // Note: QuizSubmission might not have status field, but we'll include it
-        reviewedAt: new Date(),
-        reviewedBy: req.user.id
+        score: parseInt(score)
       });
 
-      // Update progress with quiz points (quiz points are calculated differently)
+      // Update progress with quiz points (same formula as student quiz submission)
       const progress = await Progress.findOne({
-        where: { 
-          userId: submission.userId, 
-          weekId: submission.weekId 
+        where: {
+          userId: submission.userId,
+          weekId: submission.weekId
         }
       });
 
       if (progress) {
-        const quizPoints = Math.round((score / submission.totalQuestions) * submission.week.assignmentPoints);
-        const bonusPoints = 0; // No bonus for quiz submissions
-        
+        const pct = submission.totalQuestions > 0 ? parseInt(score) / submission.totalQuestions : 0;
+        const quizPoints = Math.round(pct * (submission.week.quizPoints || (submission.week.maxPoints || 100) * 0.4));
+        const bonusPoints = 0;
+
         const newPoints = progress.points - progress.quizPoints - progress.bonusPoints + quizPoints + bonusPoints;
-        
+
         await progress.update({
           quizPoints,
           bonusPoints,
-          points: newPoints,
-          completed: progress.videoWatched && (score / submission.totalQuestions) >= 0.6 // 60% minimum to complete
+          points: Math.min(newPoints, submission.week?.maxPoints || 100)
         });
+
+        const { recomputeDayCompletion } = require('../services/progressEngine');
+        await recomputeDayCompletion(submission.userId, submission.weekId);
 
         // Update user total points
         const totalPoints = await Progress.sum('points', {
@@ -482,12 +523,20 @@ const reviewSubmission = async (req, res) => {
         
         const newPoints = progress.points - progress.assignmentPoints - progress.bonusPoints + assignmentPoints + bonusPoints;
         
+        // Only an approved assignment counts toward day completion
+        const approved = status === 'approved';
         await progress.update({
           assignmentPoints,
           bonusPoints,
-          points: newPoints,
-          completed: progress.videoWatched && score >= 60 // 60% minimum to complete
+          points: Math.min(newPoints, submission.week?.maxPoints || 100),
+          assignmentApproved: approved,
+          assignmentApprovedAt: approved ? new Date() : null,
+          assignmentSubmitted: true,
+          assignmentSubmittedAt: progress.assignmentSubmittedAt || submission.submittedAt
         });
+
+        const { recomputeDayCompletion } = require('../services/progressEngine');
+        await recomputeDayCompletion(submission.userId, submission.weekId);
 
         // Update user total points
         const totalPoints = await Progress.sum('points', {
@@ -573,33 +622,34 @@ const updateSubmission = async (req, res) => {
     }
 
     if (submissionType === 'quiz') {
-      // Update quiz submission
+      // QuizSubmission has no status/feedback columns — only the score is adjustable
       await submission.update({
-        score: parseInt(score),
-        feedback,
-        status
+        score: parseInt(score)
       });
 
-      // Update progress with quiz points
+      // Update progress with quiz points (same formula as student quiz submission)
       const progress = await Progress.findOne({
-        where: { 
-          userId: submission.userId, 
-          weekId: submission.weekId 
+        where: {
+          userId: submission.userId,
+          weekId: submission.weekId
         }
       });
 
       if (progress) {
-        const quizPoints = Math.round((score / submission.totalQuestions) * submission.week.assignmentPoints);
+        const pct = submission.totalQuestions > 0 ? parseInt(score) / submission.totalQuestions : 0;
+        const quizPoints = Math.round(pct * (submission.week.quizPoints || (submission.week.maxPoints || 100) * 0.4));
         const bonusPoints = 0;
-        
+
         const newPoints = progress.points - progress.quizPoints - progress.bonusPoints + quizPoints + bonusPoints;
-        
+
         await progress.update({
           quizPoints,
           bonusPoints,
-          points: newPoints,
-          completed: progress.videoWatched && (score / submission.totalQuestions) >= 0.6
+          points: Math.min(newPoints, submission.week?.maxPoints || 100)
         });
+
+        const { recomputeDayCompletion } = require('../services/progressEngine');
+        await recomputeDayCompletion(submission.userId, submission.weekId);
 
         // Update user total points
         const totalPoints = await Progress.sum('points', {
@@ -631,12 +681,17 @@ const updateSubmission = async (req, res) => {
         
         const newPoints = progress.points - progress.assignmentPoints - progress.bonusPoints + assignmentPoints + bonusPoints;
         
+        const approved = status === 'approved';
         await progress.update({
           assignmentPoints,
           bonusPoints,
-          points: newPoints,
-          completed: progress.videoWatched && score >= 60
+          points: Math.min(newPoints, submission.week?.maxPoints || 100),
+          assignmentApproved: approved,
+          assignmentApprovedAt: approved ? new Date() : null
         });
+
+        const { recomputeDayCompletion } = require('../services/progressEngine');
+        await recomputeDayCompletion(submission.userId, submission.weekId);
 
         // Update user total points
         const totalPoints = await Progress.sum('points', {
@@ -1162,10 +1217,37 @@ const deleteUser = async (req, res) => {
   }
 };
 
+// Set a student's challenge start date (drives the Mon-Sat schedule)
+const setChallengeStartDate = async (req, res) => {
+  try {
+    const { studentId } = req.params;
+    const { challengeStartDate } = req.body;
+
+    const student = await User.findByPk(studentId);
+    if (!student || student.role !== 'student') {
+      return res.status(404).json({ message: 'Student not found' });
+    }
+
+    if (!challengeStartDate || isNaN(new Date(challengeStartDate).getTime())) {
+      return res.status(400).json({ message: 'A valid challengeStartDate is required (YYYY-MM-DD)' });
+    }
+
+    await student.update({ challengeStartDate: String(challengeStartDate).slice(0, 10) });
+
+    res.json({
+      message: 'Challenge start date updated',
+      challengeStartDate: student.challengeStartDate
+    });
+  } catch (error) {
+    console.error('Set challenge start date error:', error);
+    res.status(500).json({ message: 'Failed to update challenge start date', error: error.message });
+  }
+};
+
 // Create new user
 const createUser = async (req, res) => {
   try {
-    const { name, email, password, role } = req.body;
+    const { name, email, password, role, challengeStartDate } = req.body;
 
     // Check if user already exists
     const existingUser = await User.findOne({ where: { email } });
@@ -1181,7 +1263,10 @@ const createUser = async (req, res) => {
       role: role || 'student',
       isActive: true,
       currentPhase: 1,
-      currentWeek: 1
+      currentWeek: 1,
+      challengeStartDate: challengeStartDate
+        ? String(challengeStartDate).slice(0, 10)
+        : new Date().toISOString().slice(0, 10)
     });
 
     res.status(201).json({ 
@@ -1351,6 +1436,7 @@ module.exports = {
   toggleUserStatus,
   deleteUser,
   createUser,
+  setChallengeStartDate,
   createWeek,
   updateWeek,
   deleteWeek
