@@ -116,9 +116,11 @@ app.use('/api/quiz', quizRoutes);
 app.use('/api/progress', progressRoutes);
 
 // Health check
-app.get('/api/health', (req, res) => {
+const healthHandler = (req, res) => {
   res.json({ status: 'OK', timestamp: new Date().toISOString() });
-});
+};
+app.get('/api/health', healthHandler);
+app.get('/health', healthHandler);
 
 // Error handling middleware
 app.use((err, req, res, next) => {
