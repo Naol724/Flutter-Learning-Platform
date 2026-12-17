@@ -7,6 +7,7 @@ import { useAuth } from './context/AuthContext'
 // Components
 import Login from './pages/Login'
 import Register from './pages/Register'
+import Landing from './pages/Landing'
 import EmailVerification from './pages/EmailVerification'
 import StudentDashboard from './pages/student/Dashboard'
 import WeekDetail from './pages/student/WeekDetail'
@@ -185,11 +186,11 @@ function AppRoutes() {
             } 
           />
 
-          {/* Default redirect */}
-          <Route path="/" element={<Navigate to="/login" replace />} />
-          
+          {/* Landing page */}
+          <Route path="/" element={<Landing />} />
+
           {/* 404 fallback */}
-          <Route path="*" element={<Navigate to="/login" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
 
         {/* Toast notifications */}
