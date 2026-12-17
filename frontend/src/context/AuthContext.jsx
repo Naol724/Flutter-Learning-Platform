@@ -142,7 +142,7 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('accessToken', accessToken)
       localStorage.setItem('refreshToken', refreshToken)
       dispatch({ type: AUTH_ACTIONS.LOGIN_SUCCESS, payload: { user } })
-      toast.success(`Welcome to Flutter Learning Platform, ${user.name}!`)
+      toast.success(`Welcome to Flutter, ${user.name}!`)
       
       return { success: true, user }
     } catch (error) {
