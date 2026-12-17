@@ -77,6 +77,7 @@ export const studentAPI = {
 
 export const authAPI = {
   login: (credentials) => api.post('/auth/login', credentials),
+  googleLogin: (idToken) => api.post('/auth/google', { idToken }),
   logout: () => api.post('/auth/logout'),
   getCurrentUser: () => api.get('/auth/me')
 }
