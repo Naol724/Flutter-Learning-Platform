@@ -5,6 +5,7 @@ const { Op } = require('sequelize');
 const { sendVerificationEmail } = require('../services/emailService');
 const { generateOTPWith10MinExpiration, isOTPExpired } = require('../utils/otpGenerator');
 const schedule = require('../services/schedule');
+const { verifyIdToken } = require('../services/firebaseAdmin');
 
 // Generate JWT tokens
 const generateTokens = (userId) => {
@@ -126,6 +127,88 @@ const login = async (req, res) => {
   } catch (error) {
     console.error('Login error:', error);
     res.status(500).json({ message: 'Login failed', error: error.message });
+  }
+};
+
+// Google Sign-In via Firebase ID token — students only, never admin
+const googleLogin = async (req, res) => {
+  try {
+    const { idToken } = req.body;
+    if (!idToken) {
+      return res.status(400).json({ message: 'Firebase ID token required' });
+    }
+
+    const decoded = await verifyIdToken(idToken);
+    const { uid, email, name, picture } = decoded;
+    if (!email) {
+      return res.status(400).json({ message: 'Google account has no email address' });
+    }
+
+    // 1) Returning Google user
+    let user = await User.findOne({ where: { googleUid: uid } });
+
+    // 2) Existing account with the same email — link Google, but never
+    //    let a Google sign-in touch an admin account.
+    if (!user) {
+      const existing = await User.findOne({ where: { email } });
+      if (existing) {
+        if (existing.role === 'admin') {
+          return res.status(403).json({
+            message: 'This email belongs to an admin account. Please sign in with email and password.'
+          });
+        }
+        await existing.update({
+          googleUid: uid,
+          authProvider: 'google',
+          ...(picture ? { photoURL: picture } : {})
+        });
+        user = existing;
+      }
+    }
+
+    // 3) Brand-new student — auto-provision, role is always 'student'
+    if (!user) {
+      user = await User.create({
+        email,
+        name: name || email.split('@')[0],
+        role: 'student',
+        googleUid: uid,
+        photoURL: picture || null,
+        authProvider: 'google',
+        isEmailVerified: true,
+        isVerified: true,
+        isActive: true
+        // challengeStartDate stays null until first learning activity
+      });
+    } else {
+      if (!user.isActive) {
+        return res.status(403).json({ message: 'Account is disabled' });
+      }
+      if (user.role === 'admin') {
+        return res.status(403).json({
+          message: 'This email belongs to an admin account. Please sign in with email and password.'
+        });
+      }
+      if (!user.photoURL && picture) {
+        await user.update({ photoURL: picture });
+      }
+    }
+
+    const { accessToken, refreshToken } = generateTokens(user.id);
+    await user.update({ refreshToken, lastLoginAt: new Date() });
+
+    res.json({
+      message: 'Login successful',
+      user: user.toJSON(),
+      accessToken,
+      refreshToken
+    });
+  } catch (error) {
+    if (error.code === 'FIREBASE_NOT_CONFIGURED') {
+      return res.status(503).json({ message: 'Google sign-in is not configured on the server' });
+    }
+    console.error('Google login error:', error.message);
+    res.status(401).json({ message: 'Google sign-in failed. Please try again.' });
   }
 };
 
@@ -409,6 +492,7 @@ const verifyOTP = async (req, res) => {
 module.exports = {
   register,
   login,
+  googleLogin,
   refreshToken,
   logout,
   getProfile,
