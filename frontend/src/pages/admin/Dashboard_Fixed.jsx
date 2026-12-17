@@ -123,7 +123,7 @@ const AdminDashboard = () => {
         <div className="bg-gradient-to-r from-primary-500 to-primary-600 rounded-xl p-6 text-white">
           <h1 className="text-2xl font-bold mb-2">Admin Dashboard</h1>
           <p className="text-primary-100">
-            Manage your Flutter Learning Platform
+            Manage the Flutter challenge platform
           </p>
         </div>
 
