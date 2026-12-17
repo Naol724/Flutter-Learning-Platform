@@ -86,8 +86,19 @@ const ContentManager = () => {
         setWeek(response.data.content.week)
       }
     } catch (error) {
-      console.error('Failed to load content:', error)
-      toast.error('Failed to load week content')
+      // No content row yet — load the day info so the editor can create it
+      if (error.response?.status === 404) {
+        try {
+          const weekRes = await adminAPI.getWeek(weekId)
+          setWeek(weekRes.data.week)
+          toast('No content yet — fill in the sections and save to create it.')
+        } catch (e2) {
+          toast.error('Failed to load day content')
+        }
+      } else {
+        console.error('Failed to load content:', error)
+        toast.error('Failed to load day content')
+      }
     } finally {
       setLoading(false)
     }
@@ -143,7 +154,7 @@ const ContentManager = () => {
     try {
       await adminAPI.deleteWeekContent(weekId)
       toast.success('Content deleted successfully!')
-      navigate('/admin/weeks')
+      navigate('/admin/course-map')
     } catch (error) {
       console.error('Failed to delete content:', error)
       toast.error('Failed to delete content')
@@ -274,7 +285,7 @@ const ContentManager = () => {
           {/* Title */}
           <div>
             <h1 className="text-sm sm:text-2xl font-bold text-gray-900">
-              Week {week?.weekNumber}: {week?.title}
+              Day {week?.weekNumber}: {week?.title}
             </h1>
             <p className="text-gray-600 mt-1 text-[8px] sm:text-sm">Content Management</p>
           </div>
