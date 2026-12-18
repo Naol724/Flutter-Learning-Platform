@@ -12,16 +12,18 @@ const GoogleIcon = () => (
 
 // "Continue with Google" button + divider. Renders nothing when Firebase
 // is not configured so the button never appears broken.
-const GoogleSignInButton = ({ loading, disabled, onClick, label = 'Continue with Google' }) => {
+const GoogleSignInButton = ({ loading, disabled, onClick, label = 'Continue with Google', showDivider = true }) => {
   if (!isFirebaseConfigured) return null
 
   return (
     <>
-      <div className="mt-6 flex items-center gap-3">
-        <div className="flex-1 h-px bg-white/10" />
-        <span className="text-xs text-slate-500 uppercase tracking-wider">or</span>
-        <div className="flex-1 h-px bg-white/10" />
-      </div>
+      {showDivider && (
+        <div className="mt-6 flex items-center gap-3">
+          <div className="flex-1 h-px bg-white/10" />
+          <span className="text-xs text-slate-500 uppercase tracking-wider">or</span>
+          <div className="flex-1 h-px bg-white/10" />
+        </div>
+      )}
       <button
         type="button"
         onClick={onClick}

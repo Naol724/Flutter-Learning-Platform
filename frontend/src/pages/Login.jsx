@@ -12,10 +12,13 @@ const Login = () => {
   })
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
-
-  const { login, loginWithGoogle, error, clearError } = useAuth()
-  const navigate = useNavigate()
   const [googleLoading, setGoogleLoading] = useState(false)
+
+  const { login, loginWithGoogle, isFirebaseConfigured, error, clearError } = useAuth()
+  const navigate = useNavigate()
+  // Email/password form stays hidden when Google sign-in is available,
+  // but defaults open when Firebase isn't configured (e.g. missing env vars)
+  const [showEmailForm, setShowEmailForm] = useState(!isFirebaseConfigured)
 
   const handleGoogleLogin = async () => {
     setGoogleLoading(true)
@@ -99,6 +102,19 @@ const Login = () => {
             </p>
           </div>
 
+          <GoogleSignInButton loading={googleLoading} disabled={isLoading} onClick={handleGoogleLogin} showDivider={false} />
+
+          {isFirebaseConfigured && (
+            <button
+              type="button"
+              onClick={() => setShowEmailForm(v => !v)}
+              className="mt-4 w-full text-center text-xs text-slate-500 hover:text-cyan-300 transition-colors"
+            >
+              {showEmailForm ? 'Hide email sign-in' : 'Sign in with email instead'}
+            </button>
+          )}
+
+          {showEmailForm && (<>
           {/* Demo credentials */}
           <div className="mt-6 lp-glass rounded-xl p-4">
             <h3 className="text-xs font-semibold text-cyan-300 uppercase tracking-wider mb-2.5">Demo accounts</h3>
@@ -191,8 +207,7 @@ const Login = () => {
               )}
             </button>
           </form>
-
-          <GoogleSignInButton loading={googleLoading} disabled={isLoading} onClick={handleGoogleLogin} />
+          </>)}
 
           <p className="mt-6 text-center text-sm text-slate-400">
             Don't have an account?{' '}

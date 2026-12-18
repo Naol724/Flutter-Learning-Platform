@@ -17,9 +17,10 @@ const Register = () => {
   const [isLoading, setIsLoading] = useState(false)
   const [validationErrors, setValidationErrors] = useState({})
 
-  const { register, loginWithGoogle, error, clearError } = useAuth()
+  const { register, loginWithGoogle, isFirebaseConfigured, error, clearError } = useAuth()
   const navigate = useNavigate()
   const [googleLoading, setGoogleLoading] = useState(false)
+  const [showEmailForm, setShowEmailForm] = useState(!isFirebaseConfigured)
 
   const handleGoogleLogin = async () => {
     setGoogleLoading(true)
@@ -146,6 +147,19 @@ const Register = () => {
             </ul>
           </div>
 
+          <GoogleSignInButton loading={googleLoading} disabled={isLoading} onClick={handleGoogleLogin} label="Sign up with Google" showDivider={false} />
+
+          {isFirebaseConfigured && (
+            <button
+              type="button"
+              onClick={() => setShowEmailForm(v => !v)}
+              className="mt-4 w-full text-center text-xs text-slate-500 hover:text-cyan-300 transition-colors"
+            >
+              {showEmailForm ? 'Hide email sign-up' : 'Sign up with email instead'}
+            </button>
+          )}
+
+          {showEmailForm && (<>
           {/* Form */}
           <form className="mt-6 space-y-5" onSubmit={handleSubmit}>
             {error && (
@@ -277,8 +291,7 @@ const Register = () => {
               )}
             </button>
           </form>
-
-          <GoogleSignInButton loading={googleLoading} disabled={isLoading} onClick={handleGoogleLogin} label="Sign up with Google" />
+          </>)}
 
           <p className="mt-6 text-center text-sm text-slate-400">
             Already have an account?{' '}
