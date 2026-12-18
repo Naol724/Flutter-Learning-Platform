@@ -6,7 +6,6 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#050B18",
   "theme_color": "#0A1128",
   "categories": ["education", "productivity"],

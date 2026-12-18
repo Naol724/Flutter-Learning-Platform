@@ -1,5 +1,5 @@
 /* Flutter PWA service worker — offline shell + runtime caching */
-const CACHE_NAME = 'flutter-v1';
+const CACHE_NAME = 'flutter-v2';
 const PRECACHE = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -21,6 +21,10 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
+
+  // Never touch cross-origin requests — in production the API lives on a
+  // different domain (e.g. *.onrender.com) and must always hit the network.
+  if (url.origin !== self.location.origin) return;
 
   // API calls: network only (never cache auth/data responses)
   if (url.pathname.startsWith('/api')) return;
