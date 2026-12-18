@@ -156,6 +156,20 @@ export const AuthProvider = ({ children }) => {
         dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false })
         return { success: false, cancelled: true }
       }
+      // Firebase client-side errors (popup/config issues)
+      const firebaseErrors = {
+        'auth/unauthorized-domain': 'This domain is not authorized for Google sign-in. Add it in Firebase Console → Authentication → Settings → Authorized domains.',
+        'auth/popup-blocked': 'The sign-in popup was blocked. Please allow popups for this site and try again.',
+        'auth/network-request-failed': 'Network error during Google sign-in. Check your connection and try again.',
+        'auth/operation-not-allowed': 'Google sign-in is not enabled in Firebase. Enable it in Firebase Console → Authentication → Sign-in method.',
+        'auth/internal-error': 'Google sign-in is not configured correctly. Check the Firebase web app settings.'
+      }
+      if (error?.code && firebaseErrors[error.code]) {
+        const message = firebaseErrors[error.code]
+        dispatch({ type: AUTH_ACTIONS.SET_ERROR, payload: message })
+        toast.error(message)
+        return { success: false, error: message }
+      }
       const message = error.response?.data?.message || 'Google sign-in failed'
       dispatch({ type: AUTH_ACTIONS.SET_ERROR, payload: message })
       toast.error(message)
