@@ -1,4 +1,5 @@
 const admin = require('firebase-admin');
+const { getAuth } = require('firebase-admin/auth');
 
 // Firebase is optional: the API must keep working (admin login etc.)
 // when it is not configured. Credentials come from env vars — never
@@ -25,12 +26,19 @@ const getApp = () => {
   if (app) return app;
   if (!isFirebaseConfigured()) return null;
 
+  // firebase-admin v12+ exposes credential factories at top level (admin.cert),
+  // older versions nested them under admin.credential — support both.
+  const cert = admin.cert || admin.credential?.cert;
+  if (!cert) {
+    throw new Error('firebase-admin credential API not found');
+  }
+
   let credential;
   if (process.env.FIREBASE_SERVICE_ACCOUNT) {
     const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
-    credential = admin.credential.cert(sa);
+    credential = cert(sa);
   } else {
-    credential = admin.credential.cert({
+    credential = cert({
       projectId: process.env.FIREBASE_PROJECT_ID,
       clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
       privateKey: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n')
@@ -50,7 +58,7 @@ const verifyIdToken = async (idToken) => {
     err.code = 'FIREBASE_NOT_CONFIGURED';
     throw err;
   }
-  return firebaseApp.auth().verifyIdToken(idToken);
+  return getAuth(firebaseApp).verifyIdToken(idToken);
 };
 
 module.exports = { isFirebaseConfigured, verifyIdToken };

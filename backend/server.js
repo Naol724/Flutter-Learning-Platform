@@ -26,6 +26,10 @@ const quizRoutes = require('./routes/quiz');
 const app = express();
 const server = http.createServer(app);
 
+// Render (and other PaaS) sit behind a reverse proxy that sets
+// X-Forwarded-For — required for express-rate-limit to identify clients.
+app.set('trust proxy', 1);
+
 // CORS origin handling — shared by Express and Socket.IO.
 // CORS_ORIGINS accepts exact origins plus the wildcard entry "*.vercel.app"
 // which allows any Vercel deployment URL (handy when the frontend URL changes).
