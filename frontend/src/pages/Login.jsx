@@ -14,11 +14,8 @@ const Login = () => {
   const [isLoading, setIsLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
 
-  const { login, loginWithGoogle, isFirebaseConfigured, error, clearError } = useAuth()
+  const { login, loginWithGoogle, error, clearError } = useAuth()
   const navigate = useNavigate()
-  // Email/password form stays hidden when Google sign-in is available,
-  // but defaults open when Firebase isn't configured (e.g. missing env vars)
-  const [showEmailForm, setShowEmailForm] = useState(!isFirebaseConfigured)
 
   const handleGoogleLogin = async () => {
     setGoogleLoading(true)
@@ -54,20 +51,6 @@ const Login = () => {
     setIsLoading(false)
   }
 
-  const fillDemoCredentials = (role) => {
-    if (role === 'admin') {
-      setFormData({
-        email: 'admin@example.com',
-        password: 'admin123'
-      })
-    } else {
-      setFormData({
-        email: 'student@example.com',
-        password: 'student123'
-      })
-    }
-  }
-
   return (
     <div className="lp-body min-h-screen relative flex items-center justify-center py-12 px-4 sm:px-6 overflow-hidden">
       {/* Ambient background */}
@@ -100,40 +83,6 @@ const Login = () => {
             <p className="mt-2 text-sm text-slate-400">
               Sign in to continue your 30-day Flutter challenge
             </p>
-          </div>
-
-          <GoogleSignInButton loading={googleLoading} disabled={isLoading} onClick={handleGoogleLogin} showDivider={false} />
-
-          {isFirebaseConfigured && (
-            <button
-              type="button"
-              onClick={() => setShowEmailForm(v => !v)}
-              className="mt-4 w-full text-center text-xs text-slate-500 hover:text-cyan-300 transition-colors"
-            >
-              {showEmailForm ? 'Hide email sign-in' : 'Sign in with email instead'}
-            </button>
-          )}
-
-          {showEmailForm && (<>
-          {/* Demo credentials */}
-          <div className="mt-6 lp-glass rounded-xl p-4">
-            <h3 className="text-xs font-semibold text-cyan-300 uppercase tracking-wider mb-2.5">Demo accounts</h3>
-            <div className="space-y-2">
-              <button
-                type="button"
-                onClick={() => fillDemoCredentials('admin')}
-                className="block w-full text-left text-xs text-slate-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 px-3 py-2 rounded-lg transition-colors"
-              >
-                Admin — admin@example.com / admin123
-              </button>
-              <button
-                type="button"
-                onClick={() => fillDemoCredentials('student')}
-                className="block w-full text-left text-xs text-slate-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 px-3 py-2 rounded-lg transition-colors"
-              >
-                Student — student@example.com / student123
-              </button>
-            </div>
           </div>
 
           {/* Form */}
@@ -207,7 +156,8 @@ const Login = () => {
               )}
             </button>
           </form>
-          </>)}
+
+          <GoogleSignInButton loading={googleLoading} disabled={isLoading} onClick={handleGoogleLogin} />
 
           <p className="mt-6 text-center text-sm text-slate-400">
             Don't have an account?{' '}
