@@ -22,6 +22,7 @@ import AdminContent from './pages/admin/Content'
 import ContentManager from './pages/admin/ContentManager'
 import AdminCourseMap from './pages/admin/CourseMap'
 import LoadingSpinner from './components/LoadingSpinner'
+import InstallPrompt from './components/InstallPrompt'
 
 // Protected Route Component
 const ProtectedRoute = ({ children, requiredRole }) => {
@@ -192,6 +193,9 @@ function AppRoutes() {
           {/* 404 fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+
+        {/* PWA install banner */}
+        <InstallPrompt />
 
         {/* Toast notifications */}
         <Toaster
