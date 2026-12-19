@@ -301,6 +301,15 @@ html.dark ::-webkit-scrollbar-thumb:hover { background: #33406F; }
   100% { transform: translate(40px, -30px) scale(1.15); }
 }
 
+/* Slow rotating ring (hero visual) */
+.lp-spin-slow {
+  animation: lpSpinSlow 40s linear infinite;
+}
+@keyframes lpSpinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
 /* Floating elements */
 .lp-float { animation: lpFloat 6s ease-in-out infinite; }
 .lp-float-slow { animation: lpFloat 9s ease-in-out infinite; }
