@@ -55,6 +55,31 @@ const Reveal = ({ children, delay = 0, className = '' }) => {
   )
 }
 
+/* ---------- Animated number (respects reduced motion) ---------- */
+const CountUp = ({ end, suffix = '', duration = 1400 }) => {
+  const [val, setVal] = useState(0)
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setVal(end)
+      return
+    }
+    let raf
+    let start
+    const tick = (t) => {
+      if (start === undefined) start = t
+      const p = Math.min((t - start) / duration, 1)
+      const eased = 1 - Math.pow(1 - p, 3)
+      setVal(Math.round(end * eased))
+      if (p < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [end, duration])
+
+  return <>{val}{suffix}</>
+}
+
 /* ---------- Content ---------- */
 const PHASES = [
   {
@@ -231,15 +256,15 @@ const HeroCollage = () => (
     {/* offset frame accent */}
     <div className="absolute -top-3 -left-3 w-full h-full rounded-2xl border border-[#1D4ED8]/25" />
 
-    <div className="ed-frame relative -rotate-2">
+    <div className="ed-frame relative -rotate-2 ed-kenburns">
       <img src="/flutter-2.png" alt="Flutter app built during the challenge" className="w-full h-auto" />
     </div>
 
-    <div className="ed-frame absolute -bottom-8 -right-2 sm:-right-6 w-[46%] rotate-3 shadow-xl">
+    <div className="ed-frame absolute -bottom-8 -right-2 sm:-right-6 w-[46%] rotate-3 shadow-xl ed-float-delayed">
       <img src="/flutter-4.png" alt="Task manager project screenshot" className="w-full h-auto" loading="lazy" />
     </div>
 
-    <div className="absolute -bottom-4 left-2 sm:left-6 bg-[#0A0F24]/90 backdrop-blur border border-white/10 rounded-xl px-4 py-2.5 flex items-center gap-2.5 shadow-xl">
+    <div className="absolute -bottom-4 left-2 sm:left-6 bg-[#0A0F24]/90 backdrop-blur border border-white/10 rounded-xl px-4 py-2.5 flex items-center gap-2.5 shadow-xl ed-float">
       <CheckCircleIcon className="w-4 h-4 text-blue-400" />
       <div>
         <p className="text-xs font-semibold text-white leading-tight">Day 12 · Phase 2</p>
@@ -520,13 +545,15 @@ const Landing = () => {
             <Reveal delay={400}>
               <div className="mt-10 pt-6 border-t border-white/10 flex flex-wrap gap-x-8 gap-y-3">
                 {[
-                  ['30', 'learning days'],
-                  ['5', 'portfolio projects'],
-                  ['100%', 'self-paced · free to start']
-                ].map(([v, l]) => (
-                  <div key={l} className="flex items-baseline gap-2">
-                    <span className="ed-serif text-xl font-semibold text-white">{v}</span>
-                    <span className="text-[11px] uppercase tracking-[0.12em] text-slate-400">{l}</span>
+                  { end: 30, suf: '', l: 'learning days' },
+                  { end: 5, suf: '', l: 'portfolio projects' },
+                  { end: 100, suf: '%', l: 'self-paced · free to start' }
+                ].map(s => (
+                  <div key={s.l} className="flex items-baseline gap-2">
+                    <span className="ed-serif text-xl font-semibold text-white">
+                      <CountUp end={s.end} suffix={s.suf} />
+                    </span>
+                    <span className="text-[11px] uppercase tracking-[0.12em] text-slate-400">{s.l}</span>
                   </div>
                 ))}
               </div>
@@ -540,6 +567,7 @@ const Landing = () => {
       </section>
 
       {/* ============ TECH STRIP ============ */}
+      <Reveal>
       <div className="border-y border-stone-200/80">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
           {TECH.map(t => (
@@ -549,6 +577,7 @@ const Landing = () => {
           ))}
         </div>
       </div>
+      </Reveal>
 
       {/* ============ METHOD ============ */}
       <section id="method" className="py-16 sm:py-24 scroll-mt-16">
@@ -562,7 +591,7 @@ const Landing = () => {
 
           <div className="mt-10 grid md:grid-cols-3 gap-px bg-stone-200/80 border border-stone-200/80 rounded-2xl overflow-hidden">
             {METHOD.map((s, i) => (
-              <Reveal key={s.n} delay={i * 100} className="bg-[#F7F6F2]">
+              <Reveal key={s.n} delay={i * 100} className="bg-[#F7F6F2] ed-cell-hover">
                 <div className="p-6 sm:p-7 h-full">
                   <span className="ed-serif text-3xl font-medium text-[#1D4ED8]/60">{s.n}</span>
                   <h3 className="mt-3 ed-serif text-xl font-semibold text-stone-900">{s.title}</h3>
@@ -609,7 +638,7 @@ const Landing = () => {
           <div className="mt-10 divide-y divide-stone-200/80 border-y border-stone-200/80">
             {PHASES.map((p, i) => (
               <Reveal key={p.num} delay={i * 70}>
-                <div className="group grid grid-cols-[auto_1fr] md:grid-cols-[80px_1fr_auto] gap-4 md:gap-8 py-6 sm:py-7 items-start md:items-center">
+                <div className="group ed-row-hover grid grid-cols-[auto_1fr] md:grid-cols-[80px_1fr_auto] gap-4 md:gap-8 py-6 sm:py-7 px-3 -mx-3 rounded-xl items-start md:items-center">
                   <span className="ed-serif text-2xl sm:text-3xl font-medium text-[#1D4ED8]/60 group-hover:text-[#1D4ED8] transition-colors">
                     {p.num}
                   </span>
@@ -673,7 +702,7 @@ const Landing = () => {
 
           <div className="mt-10 grid lg:grid-cols-5 gap-5">
             <Reveal className="lg:col-span-3">
-              <figure className="ed-frame">
+              <figure className="ed-frame ed-card-hover ed-zoom">
                 <img src={PROJECTS[0].src} alt={PROJECTS[0].title} className="w-full h-auto" loading="lazy" />
                 <figcaption className="flex items-center justify-between px-4 py-3 border-t border-stone-100">
                   <span className="text-sm font-semibold text-stone-900">{PROJECTS[0].title}</span>
@@ -684,7 +713,7 @@ const Landing = () => {
             <div className="lg:col-span-2 flex flex-col gap-5">
               {PROJECTS.slice(1).map((p, i) => (
                 <Reveal key={p.title} delay={120 + i * 100} className="flex-1">
-                  <figure className="ed-frame h-full flex flex-col">
+                  <figure className="ed-frame ed-card-hover ed-zoom h-full flex flex-col">
                     <img src={p.src} alt={p.title} className="w-full h-auto flex-1 object-cover object-top" loading="lazy" />
                     <figcaption className="flex items-center justify-between px-4 py-3 border-t border-stone-100">
                       <span className="text-sm font-semibold text-stone-900">{p.title}</span>

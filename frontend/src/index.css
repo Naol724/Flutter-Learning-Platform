@@ -816,3 +816,66 @@ html.dark .ed-body .ed-input:focus {
   border-color: #1D4ED8;
   box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
 }
+
+/* ============ Landing v2 — motion layer ============ */
+
+/* Gentle float using the `translate` property so it composes with
+   rotate transforms on the same element (no transform conflicts). */
+.ed-float, .ed-float-delayed {
+  animation: edFloat 7s ease-in-out infinite;
+}
+.ed-float-delayed { animation-delay: 1.4s; animation-duration: 8.5s; }
+@keyframes edFloat {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -9px; }
+}
+
+/* Slow ken-burns on framed screenshots */
+.ed-kenburns img {
+  animation: edKenburns 16s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes edKenburns {
+  from { transform: scale(1); }
+  to { transform: scale(1.045); }
+}
+
+/* Image zoom inside hoverable cards */
+.ed-zoom { overflow: hidden; }
+.ed-zoom img { transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
+.ed-card-hover:hover .ed-zoom img { transform: scale(1.035); }
+
+/* Primary button: shine sweep + arrow nudge */
+.ed-btn { position: relative; overflow: hidden; }
+.ed-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,0.28) 50%, transparent 65%);
+  transform: translateX(-130%);
+  transition: transform 0.7s ease;
+  pointer-events: none;
+}
+.ed-btn:hover::after { transform: translateX(130%); }
+.ed-btn svg { transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
+.ed-btn:hover svg { transform: translateX(3px); }
+
+/* Ghost button: subtle fill on hover */
+.ed-btn-ghost { transition: border-color 0.2s, background 0.2s, transform 0.2s, color 0.2s; }
+
+/* Curriculum row hover wash */
+.ed-row-hover {
+  transition: background-color 0.25s ease;
+}
+.ed-row-hover:hover { background-color: rgba(28, 25, 23, 0.03); }
+
+/* Method cell hover */
+.ed-cell-hover { transition: background-color 0.3s ease; }
+.ed-cell-hover:hover { background-color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ed-float, .ed-float-delayed, .ed-kenburns img { animation: none !important; }
+  .ed-zoom img, .ed-btn::after, .ed-btn svg { transition: none !important; }
+  .ed-btn:hover::after { transform: translateX(-130%); }
+  .ed-reveal { transition: none; opacity: 1; transform: none; }
+}
