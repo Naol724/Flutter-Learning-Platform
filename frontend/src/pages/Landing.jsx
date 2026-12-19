@@ -154,9 +154,8 @@ const Nav = ({ scrolled }) => {
 
   return (
     <header
-      className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 border-b ${
-        scrolled ? 'bg-[#F7F6F2]/85 backdrop-blur-md border-stone-200/80' : 'bg-transparent border-transparent'
-      }`}
+      className="fixed top-0 inset-x-0 z-50 bg-[#F7F6F2]/85 backdrop-blur-md border-b border-stone-200/80 transition-shadow duration-300"
+      style={scrolled ? { boxShadow: '0 1px 0 rgba(28,25,23,0.04), 0 8px 24px -16px rgba(28,25,23,0.15)' } : undefined}
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
         <Link to="/" onClick={close} className="flex items-center gap-2.5">
@@ -240,11 +239,11 @@ const HeroCollage = () => (
       <img src="/flutter-4.png" alt="Task manager project screenshot" className="w-full h-auto" loading="lazy" />
     </div>
 
-    <div className="absolute -bottom-4 left-2 sm:left-6 ed-card px-4 py-2.5 flex items-center gap-2.5">
-      <CheckCircleIcon className="w-4 h-4 text-[#1D4ED8]" />
+    <div className="absolute -bottom-4 left-2 sm:left-6 bg-[#0A0F24]/90 backdrop-blur border border-white/10 rounded-xl px-4 py-2.5 flex items-center gap-2.5 shadow-xl">
+      <CheckCircleIcon className="w-4 h-4 text-blue-400" />
       <div>
-        <p className="text-xs font-semibold text-stone-900 leading-tight">Day 12 · Phase 2</p>
-        <p className="text-[10px] text-stone-500 leading-tight">38% complete</p>
+        <p className="text-xs font-semibold text-white leading-tight">Day 12 · Phase 2</p>
+        <p className="text-[10px] text-slate-400 leading-tight">38% complete</p>
       </div>
     </div>
   </div>
@@ -457,36 +456,42 @@ const Landing = () => {
       <Nav scrolled={scrolled} />
 
       {/* ============ HERO ============ */}
-      <section className="relative pt-28 sm:pt-36 pb-16 sm:pb-24">
-        <div
-          className="absolute inset-0 pointer-events-none opacity-[0.5]"
-          style={{
-            backgroundImage: 'radial-gradient(rgba(28,25,23,0.10) 1px, transparent 1px)',
-            backgroundSize: '22px 22px',
-            maskImage: 'radial-gradient(ellipse 70% 60% at 50% 0%, #000 30%, transparent 100%)',
-            WebkitMaskImage: 'radial-gradient(ellipse 70% 60% at 50% 0%, #000 30%, transparent 100%)'
-          }}
-        />
+      <section className="relative bg-[#0A0F24] pt-28 sm:pt-36 pb-16 sm:pb-24 overflow-hidden">
+        {/* backdrop: soft blue glow + dot grid */}
+        <div className="absolute inset-0 pointer-events-none">
+          <div
+            className="absolute inset-0 opacity-70"
+            style={{
+              backgroundImage:
+                'radial-gradient(rgba(148,163,184,0.14) 1px, transparent 1px)',
+              backgroundSize: '26px 26px',
+              maskImage: 'radial-gradient(ellipse 75% 65% at 50% 0%, #000 25%, transparent 100%)',
+              WebkitMaskImage: 'radial-gradient(ellipse 75% 65% at 50% 0%, #000 25%, transparent 100%)'
+            }}
+          />
+          <div className="absolute -top-40 left-1/4 w-[560px] h-[560px] rounded-full bg-blue-600/20 blur-[120px]" />
+          <div className="absolute bottom-0 right-0 w-[420px] h-[420px] rounded-full bg-indigo-600/15 blur-[110px]" />
+        </div>
 
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 grid lg:grid-cols-[1.02fr_0.98fr] gap-12 lg:gap-10 items-center">
           <div>
             <Reveal>
-              <span className="ed-eyebrow">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#1D4ED8]" />
+              <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-semibold uppercase tracking-[0.14em] text-blue-300 bg-blue-400/10 border border-blue-300/20">
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
                 A 30-day Flutter engineering challenge
               </span>
             </Reveal>
 
             <Reveal delay={100}>
-              <h1 className="ed-serif mt-6 text-[2.6rem] leading-[1.04] sm:text-6xl lg:text-[4.2rem] font-medium text-stone-900 tracking-tight">
+              <h1 className="ed-serif mt-6 text-[2.6rem] leading-[1.04] sm:text-6xl lg:text-[4.2rem] font-medium text-white tracking-tight">
                 Learn Flutter by
                 <br />
-                <em className="text-[#1D4ED8]">shipping</em> real apps.
+                <em className="text-blue-400">shipping</em> real apps.
               </h1>
             </Reveal>
 
             <Reveal delay={200}>
-              <p className="mt-5 text-base sm:text-lg text-stone-500 leading-relaxed max-w-md">
+              <p className="mt-5 text-base sm:text-lg text-slate-400 leading-relaxed max-w-md">
                 A structured, project-based path from Dart basics to a published
                 portfolio — daily lessons, instant quiz feedback, instructor
                 reviews and built-in rest days.
@@ -495,16 +500,16 @@ const Landing = () => {
 
             <Reveal delay={300}>
               <div className="mt-8 flex flex-col sm:flex-row items-start sm:items-center gap-3">
-                <a href="#get-started" className="ed-btn">
+                <a href="#get-started" className="ed-btn !bg-blue-500 hover:!bg-blue-400 !shadow-lg !shadow-blue-500/30">
                   Start the challenge
                   <ArrowRightIcon className="w-4 h-4" />
                 </a>
                 {user ? (
-                  <button onClick={() => navigate(dash)} className="ed-btn-ghost">
+                  <button onClick={() => navigate(dash)} className="ed-btn-ghost !border-white/25 !text-white hover:!bg-white/10 hover:!border-white/40">
                     Open dashboard
                   </button>
                 ) : (
-                  <a href="#curriculum" className="ed-btn-ghost">
+                  <a href="#curriculum" className="ed-btn-ghost !border-white/25 !text-white hover:!bg-white/10 hover:!border-white/40">
                     Explore curriculum
                     <ArrowDownIcon className="w-4 h-4" />
                   </a>
@@ -513,14 +518,22 @@ const Landing = () => {
             </Reveal>
 
             <Reveal delay={400}>
-              <p className="mt-8 text-xs text-stone-400 flex items-center gap-2">
-                <CheckCircleIcon className="w-3.5 h-3.5 text-[#1D4ED8]" />
-                Free to start · Self-paced · 5 portfolio projects included
-              </p>
+              <div className="mt-10 pt-6 border-t border-white/10 flex flex-wrap gap-x-8 gap-y-3">
+                {[
+                  ['30', 'learning days'],
+                  ['5', 'portfolio projects'],
+                  ['100%', 'self-paced · free to start']
+                ].map(([v, l]) => (
+                  <div key={l} className="flex items-baseline gap-2">
+                    <span className="ed-serif text-xl font-semibold text-white">{v}</span>
+                    <span className="text-[11px] uppercase tracking-[0.12em] text-slate-500">{l}</span>
+                  </div>
+                ))}
+              </div>
             </Reveal>
           </div>
 
-          <Reveal delay={250} className="relative lg:pl-6">
+          <Reveal delay={250} className="relative w-full max-w-md mx-auto lg:max-w-none lg:pl-6">
             <HeroCollage />
           </Reveal>
         </div>
@@ -721,14 +734,28 @@ const Landing = () => {
       </section>
 
       {/* ============ AUTH ============ */}
-      <section id="get-started" className="py-16 sm:py-24 scroll-mt-16 bg-white border-t border-stone-200/80">
-        <div className="max-w-md mx-auto px-4 sm:px-6">
+      <section id="get-started" className="relative py-16 sm:py-24 scroll-mt-16 bg-[#0A0F24] overflow-hidden sm:rounded-b-[2.5rem]">
+        <div className="absolute inset-0 pointer-events-none">
+          <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[560px] h-[560px] rounded-full bg-blue-600/15 blur-[120px]" />
+          <div
+            className="absolute inset-0 opacity-50"
+            style={{
+              backgroundImage: 'radial-gradient(rgba(148,163,184,0.10) 1px, transparent 1px)',
+              backgroundSize: '26px 26px',
+              maskImage: 'radial-gradient(ellipse 60% 60% at 50% 50%, #000 20%, transparent 100%)',
+              WebkitMaskImage: 'radial-gradient(ellipse 60% 60% at 50% 50%, #000 20%, transparent 100%)'
+            }}
+          />
+        </div>
+        <div className="relative max-w-md mx-auto px-4 sm:px-6">
           <Reveal className="text-center mb-8">
-            <span className="ed-eyebrow">Get started</span>
-            <h2 className="ed-serif mt-4 text-3xl sm:text-4xl font-medium text-stone-900 tracking-tight">
-              Your first lesson is <em className="text-[#1D4ED8]">today</em>.
+            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-semibold uppercase tracking-[0.14em] text-blue-300 bg-blue-400/10 border border-blue-300/20">
+              Get started
+            </span>
+            <h2 className="ed-serif mt-5 text-3xl sm:text-4xl font-medium text-white tracking-tight">
+              Your first lesson is <em className="text-blue-400">today</em>.
             </h2>
-            <p className="mt-3 text-sm text-stone-500">
+            <p className="mt-3 text-sm text-slate-400">
               Sign in or create a free account — no experience needed.
             </p>
           </Reveal>

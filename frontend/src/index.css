@@ -777,3 +777,7 @@ html.dark ::-webkit-scrollbar-thumb:hover { background: #33406F; }
 .ed-zoom { overflow: hidden; }
 .ed-zoom img { transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
 .ed-card-hover:hover .ed-zoom img { transform: scale(1.03); }
+
+/* Smooth anchor scrolling on marketing pages + brand selection color */
+html:has(.ed-body) { scroll-behavior: smooth; }
+.ed-body ::selection { background: rgba(29, 78, 216, 0.18); }
