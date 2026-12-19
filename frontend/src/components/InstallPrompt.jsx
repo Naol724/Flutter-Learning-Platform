@@ -70,7 +70,7 @@ const InstallPrompt = () => {
       <button
         onClick={dismiss}
         aria-label="Dismiss"
-        className="absolute top-3 right-3 text-stone-400 hover:text-stone-700 transition-colors"
+        className="absolute top-3 right-3 text-stone-500 hover:text-stone-700 transition-colors"
       >
         <XMarkIcon className="w-4 h-4" />
       </button>
@@ -97,7 +97,7 @@ const InstallPrompt = () => {
             )}
             <button
               onClick={dismiss}
-              className="text-xs text-stone-400 hover:text-stone-600 transition-colors px-2 py-2"
+              className="text-xs text-stone-600 hover:text-stone-800 transition-colors px-2 py-2"
             >
               Not now
             </button>

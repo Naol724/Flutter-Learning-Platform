@@ -20,7 +20,7 @@ const GoogleSignInButton = ({ loading, disabled, onClick, label = 'Continue with
       {showDivider && (
         <div className="mt-6 flex items-center gap-3">
           <div className="flex-1 h-px bg-stone-200" />
-          <span className="text-xs text-stone-400 uppercase tracking-wider">or</span>
+          <span className="text-xs text-stone-500 uppercase tracking-wider">or</span>
           <div className="flex-1 h-px bg-stone-200" />
         </div>
       )}

@@ -718,7 +718,7 @@ html.dark ::-webkit-scrollbar-thumb:hover { background: #33406F; }
   outline: none;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
-.ed-input::placeholder { color: #A8A29E; }
+.ed-input::placeholder { color: #78716C; }
 .ed-input:focus {
   border-color: #1D4ED8;
   box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);

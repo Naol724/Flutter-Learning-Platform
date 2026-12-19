@@ -243,7 +243,7 @@ const HeroCollage = () => (
       <CheckCircleIcon className="w-4 h-4 text-blue-400" />
       <div>
         <p className="text-xs font-semibold text-white leading-tight">Day 12 · Phase 2</p>
-        <p className="text-[10px] text-slate-400 leading-tight">38% complete</p>
+        <p className="text-[10px] text-slate-300 leading-tight">38% complete</p>
       </div>
     </div>
   </div>
@@ -390,7 +390,7 @@ const AuthPanel = () => {
         label={mode === 'login' ? 'Continue with Google' : 'Sign up with Google'}
       />
 
-      <p className="mt-4 text-center text-xs text-stone-400">
+      <p className="mt-4 text-center text-xs text-stone-500">
         {mode === 'login'
           ? 'New here? Switch to “Create account” — it takes 30 seconds.'
           : 'Already have an account? Switch to “Sign in”.'}
@@ -406,7 +406,7 @@ const GoogleSignInButtonLight = ({ loading, disabled, onClick, label }) => {
     <>
       <div className="mt-5 flex items-center gap-3">
         <div className="flex-1 h-px bg-stone-200" />
-        <span className="text-[11px] text-stone-400 uppercase tracking-wider">or</span>
+        <span className="text-[11px] text-stone-500 uppercase tracking-wider">or</span>
         <div className="flex-1 h-px bg-stone-200" />
       </div>
       <button
@@ -491,7 +491,7 @@ const Landing = () => {
             </Reveal>
 
             <Reveal delay={200}>
-              <p className="mt-5 text-base sm:text-lg text-slate-400 leading-relaxed max-w-md">
+              <p className="mt-5 text-base sm:text-lg text-slate-300 leading-relaxed max-w-md">
                 A structured, project-based path from Dart basics to a published
                 portfolio — daily lessons, instant quiz feedback, instructor
                 reviews and built-in rest days.
@@ -526,7 +526,7 @@ const Landing = () => {
                 ].map(([v, l]) => (
                   <div key={l} className="flex items-baseline gap-2">
                     <span className="ed-serif text-xl font-semibold text-white">{v}</span>
-                    <span className="text-[11px] uppercase tracking-[0.12em] text-slate-500">{l}</span>
+                    <span className="text-[11px] uppercase tracking-[0.12em] text-slate-400">{l}</span>
                   </div>
                 ))}
               </div>
@@ -543,7 +543,7 @@ const Landing = () => {
       <div className="border-y border-stone-200/80">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
           {TECH.map(t => (
-            <span key={t} className="text-xs font-medium uppercase tracking-[0.14em] text-stone-400">
+            <span key={t} className="text-xs font-medium uppercase tracking-[0.14em] text-stone-500">
               {t}
             </span>
           ))}
@@ -564,7 +564,7 @@ const Landing = () => {
             {METHOD.map((s, i) => (
               <Reveal key={s.n} delay={i * 100} className="bg-[#F7F6F2]">
                 <div className="p-6 sm:p-7 h-full">
-                  <span className="ed-serif text-3xl font-medium text-[#1D4ED8]/30">{s.n}</span>
+                  <span className="ed-serif text-3xl font-medium text-[#1D4ED8]/60">{s.n}</span>
                   <h3 className="mt-3 ed-serif text-xl font-semibold text-stone-900">{s.title}</h3>
                   <p className="mt-2 text-sm text-stone-500 leading-relaxed">{s.desc}</p>
                 </div>
@@ -578,10 +578,10 @@ const Landing = () => {
                 <span key={s.label} className="flex items-center gap-2">
                   <s.icon className="w-4 h-4 text-[#1D4ED8]" />
                   {s.label}
-                  {i < DAY_FLOW.length - 1 && <span className="text-stone-300 ml-4 hidden sm:inline">→</span>}
+                  {i < DAY_FLOW.length - 1 && <span className="text-stone-500 ml-4 hidden sm:inline">→</span>}
                 </span>
               ))}
-              <span className="hidden sm:inline text-stone-300">·</span>
+              <span className="hidden sm:inline text-stone-500">·</span>
               <span className="flex items-center gap-2">
                 <CalendarDaysIcon className="w-4 h-4 text-[#1D4ED8]" />
                 Sunday rest days built in
@@ -610,20 +610,20 @@ const Landing = () => {
             {PHASES.map((p, i) => (
               <Reveal key={p.num} delay={i * 70}>
                 <div className="group grid grid-cols-[auto_1fr] md:grid-cols-[80px_1fr_auto] gap-4 md:gap-8 py-6 sm:py-7 items-start md:items-center">
-                  <span className="ed-serif text-2xl sm:text-3xl font-medium text-stone-300 group-hover:text-[#1D4ED8] transition-colors">
+                  <span className="ed-serif text-2xl sm:text-3xl font-medium text-[#1D4ED8]/60 group-hover:text-[#1D4ED8] transition-colors">
                     {p.num}
                   </span>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
                       <h3 className="ed-serif text-lg sm:text-xl font-semibold text-stone-900">{p.name}</h3>
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-stone-400">{p.days}</span>
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-stone-500">{p.days}</span>
                     </div>
                     <p className="mt-1.5 text-sm text-stone-500 leading-relaxed max-w-xl">{p.desc}</p>
                   </div>
                   <div className="col-span-2 md:col-span-1 flex items-center gap-3 md:flex-col md:items-end md:gap-1">
-                    <span className="text-xs text-stone-400">Ships</span>
+                    <span className="text-xs text-stone-500">Ships</span>
                     <span className="text-sm font-semibold text-stone-800">{p.project}</span>
-                    <ArrowRightIcon className="w-4 h-4 text-stone-300 group-hover:text-[#1D4ED8] group-hover:translate-x-1 transition-all hidden md:block" />
+                    <ArrowRightIcon className="w-4 h-4 text-stone-500 group-hover:text-[#1D4ED8] group-hover:translate-x-1 transition-all hidden md:block" />
                   </div>
                 </div>
               </Reveal>
@@ -755,7 +755,7 @@ const Landing = () => {
             <h2 className="ed-serif mt-5 text-3xl sm:text-4xl font-medium text-white tracking-tight">
               Your first lesson is <em className="text-blue-400">today</em>.
             </h2>
-            <p className="mt-3 text-sm text-slate-400">
+            <p className="mt-3 text-sm text-slate-300">
               Sign in or create a free account — no experience needed.
             </p>
           </Reveal>
@@ -774,7 +774,7 @@ const Landing = () => {
             </span>
             <span className="ed-serif font-semibold text-stone-900">Flutter</span>
           </div>
-          <p className="text-xs text-stone-400">A 30-day challenge to become a Flutter developer.</p>
+          <p className="text-xs text-stone-500">A 30-day challenge to become a Flutter developer.</p>
           <div className="flex items-center gap-5 text-xs text-stone-500">
             <a href="#curriculum" className="hover:text-stone-900 transition-colors">Curriculum</a>
             <a href="#features" className="hover:text-stone-900 transition-colors">Features</a>
