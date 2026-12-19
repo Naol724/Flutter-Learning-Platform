@@ -44,7 +44,6 @@ const Login = () => {
     if (result.success) {
       navigate(result.user.role === 'admin' ? '/admin' : '/dashboard')
     } else if (result.error && result.error.includes('Email not verified')) {
-      // Redirect to email verification page
       navigate(`/email-verification?email=${encodeURIComponent(formData.email)}`)
     }
 
@@ -52,49 +51,51 @@ const Login = () => {
   }
 
   return (
-    <div className="lp-body min-h-screen relative flex items-center justify-center py-12 px-4 sm:px-6 overflow-hidden">
-      {/* Ambient background */}
-      <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute -top-40 -left-40 w-[420px] h-[420px] rounded-full bg-indigo-700/25 lp-auth-orb" />
-        <div className="absolute -bottom-40 -right-40 w-[420px] h-[420px] rounded-full bg-cyan-500/15 lp-auth-orb" />
-      </div>
+    <div className="ed-body min-h-screen relative flex items-center justify-center py-12 px-4 sm:px-6 overflow-hidden">
+      {/* Subtle dot texture */}
+      <div
+        className="absolute inset-0 pointer-events-none opacity-60"
+        style={{
+          backgroundImage: 'radial-gradient(rgba(28,25,23,0.08) 1px, transparent 1px)',
+          backgroundSize: '22px 22px',
+          maskImage: 'radial-gradient(ellipse 70% 55% at 50% 0%, #000 30%, transparent 100%)',
+          WebkitMaskImage: 'radial-gradient(ellipse 70% 55% at 50% 0%, #000 30%, transparent 100%)'
+        }}
+      />
 
       <div className="relative w-full max-w-md">
-        {/* Back to home */}
         <Link
           to="/"
-          className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-cyan-300 transition-colors mb-6"
+          className="inline-flex items-center gap-2 text-sm text-stone-500 hover:text-stone-900 transition-colors mb-6"
         >
           <ArrowLeftIcon className="w-4 h-4" />
           Back to home
         </Link>
 
-        <div className="lp-glass rounded-3xl p-6 sm:p-9 shadow-2xl shadow-black/40">
-          {/* Header */}
+        <div className="ed-card p-6 sm:p-9 shadow-[0_24px_60px_-24px_rgba(28,25,23,0.25)]">
           <div className="text-center">
-            <Link to="/" className="inline-flex items-center gap-2.5 mb-6 group">
-              <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/30 group-hover:scale-105 transition-transform">
-                <CodeBracketIcon className="w-6 h-6 text-white" />
+            <Link to="/" className="inline-flex items-center justify-center mb-5">
+              <span className="w-11 h-11 rounded-xl bg-[#1D4ED8] flex items-center justify-center shadow-lg shadow-blue-900/20">
+                <CodeBracketIcon className="w-5 h-5 text-white" />
               </span>
             </Link>
-            <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+            <h2 className="ed-serif text-2xl sm:text-3xl font-semibold text-stone-900 tracking-tight">
               Welcome back
             </h2>
-            <p className="mt-2 text-sm text-slate-400">
+            <p className="mt-2 text-sm text-stone-500">
               Sign in to continue your 30-day Flutter challenge
             </p>
           </div>
 
-          {/* Form */}
-          <form className="mt-6 space-y-5" onSubmit={handleSubmit}>
+          <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
             {error && (
-              <div className="bg-red-500/10 border border-red-500/30 text-red-300 px-4 py-3 rounded-xl text-sm">
+              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">
                 {error}
               </div>
             )}
 
             <div>
-              <label htmlFor="email" className="lp-label-dark">
+              <label htmlFor="email" className="ed-label">
                 Email address
               </label>
               <input
@@ -103,7 +104,7 @@ const Login = () => {
                 type="email"
                 autoComplete="email"
                 required
-                className="lp-input"
+                className="ed-input"
                 placeholder="you@example.com"
                 value={formData.email}
                 onChange={handleChange}
@@ -111,7 +112,7 @@ const Login = () => {
             </div>
 
             <div>
-              <label htmlFor="password" className="lp-label-dark">
+              <label htmlFor="password" className="ed-label">
                 Password
               </label>
               <div className="relative">
@@ -121,14 +122,14 @@ const Login = () => {
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
                   required
-                  className="lp-input pr-11"
+                  className="ed-input pr-11"
                   placeholder="Enter your password"
                   value={formData.password}
                   onChange={handleChange}
                 />
                 <button
                   type="button"
-                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-300 transition-colors"
+                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-stone-400 hover:text-stone-600 transition-colors"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
@@ -144,7 +145,7 @@ const Login = () => {
             <button
               type="submit"
               disabled={isLoading}
-              className="lp-btn-primary w-full justify-center !py-3 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="ed-btn w-full justify-center !py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isLoading ? (
                 <>
@@ -159,18 +160,18 @@ const Login = () => {
 
           <GoogleSignInButton loading={googleLoading} disabled={isLoading} onClick={handleGoogleLogin} />
 
-          <p className="mt-6 text-center text-sm text-slate-400">
+          <p className="mt-6 text-center text-sm text-stone-500">
             Don't have an account?{' '}
             <Link
               to="/register"
-              className="font-semibold text-cyan-400 hover:text-cyan-300 transition-colors"
+              className="font-semibold text-[#1D4ED8] hover:text-blue-800 transition-colors"
             >
               Create one free
             </Link>
           </p>
         </div>
 
-        <p className="mt-6 text-center text-xs text-slate-600">
+        <p className="mt-6 text-center text-xs text-stone-400">
           By signing in you agree to learn responsibly — one day at a time.
         </p>
       </div>

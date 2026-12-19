@@ -6,9 +6,12 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#050B18",
-  "theme_color": "#0A1128",
-  "categories": ["education", "productivity"],
+  "background_color": "#F7F6F2",
+  "theme_color": "#1D4ED8",
+  "categories": [
+    "education",
+    "productivity"
+  ],
   "icons": [
     {
       "src": "/icon-192.png",

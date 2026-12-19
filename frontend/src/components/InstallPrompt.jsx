@@ -66,22 +66,22 @@ const InstallPrompt = () => {
   if (!visible) return null
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-[380px] z-50 lp-glass rounded-2xl p-4 shadow-2xl shadow-black/50 border border-white/10 lp-reveal lp-visible">
+    <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-[380px] z-50 ed-card p-4 shadow-[0_24px_60px_-16px_rgba(28,25,23,0.35)]">
       <button
         onClick={dismiss}
         aria-label="Dismiss"
-        className="absolute top-3 right-3 text-slate-500 hover:text-white transition-colors"
+        className="absolute top-3 right-3 text-stone-400 hover:text-stone-700 transition-colors"
       >
         <XMarkIcon className="w-4 h-4" />
       </button>
 
       <div className="flex items-start gap-3">
-        <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center flex-shrink-0 shadow-lg shadow-indigo-500/30">
-          <ArrowDownTrayIcon className="w-6 h-6 text-white" />
+        <span className="w-11 h-11 rounded-xl bg-[#1D4ED8] flex items-center justify-center flex-shrink-0">
+          <ArrowDownTrayIcon className="w-5 h-5 text-white" />
         </span>
         <div className="flex-1 min-w-0 pr-4">
-          <h3 className="text-sm font-bold text-white">Install Flutter</h3>
-          <p className="mt-0.5 text-xs text-slate-400 leading-relaxed">
+          <h3 className="text-sm font-bold text-stone-900">Install Flutter</h3>
+          <p className="mt-0.5 text-xs text-stone-500 leading-relaxed">
             {isIOSDevice
               ? 'Tap the Share button in Safari, then "Add to Home Screen" to install the app.'
               : 'Get the full app experience — works offline and launches like a native app.'}
@@ -90,14 +90,14 @@ const InstallPrompt = () => {
             {!isIOSDevice && (
               <button
                 onClick={install}
-                className="lp-btn-primary !py-2 !px-4 text-xs"
+                className="ed-btn !py-2 !px-4 text-xs"
               >
                 Install
               </button>
             )}
             <button
               onClick={dismiss}
-              className="text-xs text-slate-500 hover:text-slate-300 transition-colors px-2 py-2"
+              className="text-xs text-stone-400 hover:text-stone-600 transition-colors px-2 py-2"
             >
               Not now
             </button>

@@ -19,16 +19,16 @@ const GoogleSignInButton = ({ loading, disabled, onClick, label = 'Continue with
     <>
       {showDivider && (
         <div className="mt-6 flex items-center gap-3">
-          <div className="flex-1 h-px bg-white/10" />
-          <span className="text-xs text-slate-500 uppercase tracking-wider">or</span>
-          <div className="flex-1 h-px bg-white/10" />
+          <div className="flex-1 h-px bg-stone-200" />
+          <span className="text-xs text-stone-400 uppercase tracking-wider">or</span>
+          <div className="flex-1 h-px bg-stone-200" />
         </div>
       )}
       <button
         type="button"
         onClick={onClick}
         disabled={disabled || loading}
-        className="mt-4 w-full flex items-center justify-center gap-3 bg-white hover:bg-slate-100 text-slate-800 font-semibold rounded-xl !py-3 px-4 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-black/20"
+        className="mt-4 w-full flex items-center justify-center gap-3 border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 font-semibold rounded-full !py-2.5 px-4 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {loading ? <LoadingSpinner size="sm" text="" /> : <GoogleIcon />}
         <span>{loading ? 'Signing in...' : label}</span>

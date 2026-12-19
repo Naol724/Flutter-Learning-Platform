@@ -1,33 +1,29 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import GoogleSignInButton from '../components/GoogleSignInButton'
+import { isFirebaseConfigured } from '../config/firebase'
 import LoadingSpinner from '../components/LoadingSpinner'
 import {
   ArrowRightIcon,
-  BookOpenIcon,
-  AcademicCapIcon,
-  ClipboardDocumentCheckIcon,
+  ArrowDownIcon,
   CodeBracketIcon,
-  RocketLaunchIcon,
-  DevicePhoneMobileIcon,
-  ShieldCheckIcon,
-  ChartBarIcon,
-  CalendarDaysIcon,
-  PlayCircleIcon,
-  DocumentTextIcon,
-  QuestionMarkCircleIcon,
-  WrenchScrewdriverIcon,
-  CheckCircleIcon,
-  StarIcon,
-  CpuChipIcon,
-  ServerStackIcon,
-  FolderArrowDownIcon,
   Bars3Icon,
-  XMarkIcon
+  XMarkIcon,
+  CheckCircleIcon,
+  CalendarDaysIcon,
+  ShieldCheckIcon,
+  ClipboardDocumentCheckIcon,
+  ChartBarIcon,
+  AcademicCapIcon,
+  FolderArrowDownIcon,
+  BookOpenIcon,
+  DocumentTextIcon,
+  PlayCircleIcon,
+  QuestionMarkCircleIcon,
+  WrenchScrewdriverIcon
 } from '@heroicons/react/24/outline'
 
-/* ---------- Scroll reveal wrapper ---------- */
+/* ---------- Scroll reveal ---------- */
 const Reveal = ({ children, delay = 0, className = '' }) => {
   const ref = useRef(null)
   const [visible, setVisible] = useState(false)
@@ -51,58 +47,102 @@ const Reveal = ({ children, delay = 0, className = '' }) => {
   return (
     <div
       ref={ref}
-      className={`lp-reveal ${visible ? 'lp-visible' : ''} ${className}`}
-      style={{ '--lp-delay': `${delay}ms` }}
+      className={`ed-reveal ${visible ? 'ed-visible' : ''} ${className}`}
+      style={{ '--ed-delay': `${delay}ms` }}
     >
       {children}
     </div>
   )
 }
 
-/* ---------- Data ---------- */
+/* ---------- Content ---------- */
 const PHASES = [
-  { num: 1, name: 'Dart & Flutter Foundations', days: 'Days 1–6', icon: CodeBracketIcon, color: 'from-emerald-400 to-teal-500', project: 'Mobile Dashboard' },
-  { num: 2, name: 'Real Mobile App Development', days: 'Days 7–12', icon: DevicePhoneMobileIcon, color: 'from-sky-400 to-blue-500', project: 'Task Manager' },
-  { num: 3, name: 'Backend Integration', days: 'Days 13–18', icon: ServerStackIcon, color: 'from-indigo-400 to-violet-500', project: 'Full-Stack E-Commerce' },
-  { num: 4, name: 'Advanced & Professional Dev', days: 'Days 19–24', icon: CpuChipIcon, color: 'from-fuchsia-400 to-purple-500', project: 'Architecture Refactor' },
-  { num: 5, name: 'Final Project & Portfolio', days: 'Days 25–30', icon: RocketLaunchIcon, color: 'from-amber-400 to-orange-500', project: 'Your Published App' }
+  {
+    num: '01',
+    name: 'Dart & Flutter Foundations',
+    days: 'Days 1–6',
+    desc: 'Variables to widgets — variables, null safety, layouts and your first responsive UI.',
+    project: 'Mobile Dashboard'
+  },
+  {
+    num: '02',
+    name: 'Real App Development',
+    days: 'Days 7–12',
+    desc: 'Navigation, forms, Riverpod state, local storage and debugging real apps.',
+    project: 'Task Manager'
+  },
+  {
+    num: '03',
+    name: 'Backend Integration',
+    days: 'Days 13–18',
+    desc: 'HTTP, REST APIs, JWT auth, Node.js + Express and production-grade error handling.',
+    project: 'Full-Stack Store'
+  },
+  {
+    num: '04',
+    name: 'Professional Engineering',
+    days: 'Days 19–24',
+    desc: 'Clean Architecture, dependency injection, testing and Android release builds.',
+    project: 'Architecture Refactor'
+  },
+  {
+    num: '05',
+    name: 'Ship & Portfolio',
+    days: 'Days 25–30',
+    desc: 'Plan, build, test and publish your own app — documented for GitHub and employers.',
+    project: 'Your Published App'
+  }
 ]
 
-const DAY_SECTIONS = [
-  { icon: BookOpenIcon, title: 'Learn' },
-  { icon: DocumentTextIcon, title: 'Notes' },
-  { icon: PlayCircleIcon, title: 'Video' },
-  { icon: QuestionMarkCircleIcon, title: 'Quiz' },
-  { icon: WrenchScrewdriverIcon, title: 'Project' }
+const METHOD = [
+  {
+    n: '01',
+    title: 'Learn',
+    desc: 'Short daily lessons — instruction, notes and curated video — that build on yesterday.'
+  },
+  {
+    n: '02',
+    title: 'Practice',
+    desc: 'Auto-graded quizzes and hands-on projects turn concepts into muscle memory.'
+  },
+  {
+    n: '03',
+    title: 'Get reviewed',
+    desc: 'An instructor scores every submission with feedback, then unlocks the next phase.'
+  }
+]
+
+const DAY_FLOW = [
+  { icon: BookOpenIcon, label: 'Instruction' },
+  { icon: DocumentTextIcon, label: 'Notes' },
+  { icon: PlayCircleIcon, label: 'Video' },
+  { icon: QuestionMarkCircleIcon, label: 'Quiz' },
+  { icon: WrenchScrewdriverIcon, label: 'Project' }
 ]
 
 const FEATURES = [
-  { icon: CalendarDaysIcon, title: '30-Day Schedule', desc: 'A personal challenge clock with built-in Sunday rest days.' },
-  { icon: ShieldCheckIcon, title: 'Sequential Unlocking', desc: 'Phases open automatically as you complete each week.' },
-  { icon: ClipboardDocumentCheckIcon, title: 'Auto-Graded Quizzes', desc: 'Instant scores and explanations, graded on the server.' },
-  { icon: ChartBarIcon, title: 'Live Progress', desc: 'Points, streaks and phase progress tracked automatically.' },
-  { icon: AcademicCapIcon, title: 'Instructor Review', desc: 'Every project reviewed with scores and feedback.' },
-  { icon: FolderArrowDownIcon, title: 'Portfolio Ready', desc: 'Ship real apps with GitHub docs employers notice.' }
+  { icon: CalendarDaysIcon, title: '30-day schedule', desc: 'A personal clock with built-in Sunday rest days.' },
+  { icon: ShieldCheckIcon, title: 'Sequential unlocking', desc: 'Phases open only when the previous one is complete.' },
+  { icon: ClipboardDocumentCheckIcon, title: 'Instant quiz grading', desc: 'Scores and explanations the moment you submit.' },
+  { icon: ChartBarIcon, title: 'Live progress', desc: 'Points, streaks and phase completion, tracked for you.' },
+  { icon: AcademicCapIcon, title: 'Instructor review', desc: 'Every project scored with written feedback.' },
+  { icon: FolderArrowDownIcon, title: 'Portfolio output', desc: 'Real apps with GitHub docs to show employers.' }
+]
+
+const PROJECTS = [
+  { src: '/flutter-1.png', day: 'Day 6', title: 'Mobile Dashboard', desc: 'Widgets, responsive layouts, custom UI.' },
+  { src: '/flutter-3.png', day: 'Day 12', title: 'Task Manager', desc: 'CRUD, Riverpod state, local persistence.' },
+  { src: '/flutter-5.png', day: 'Day 18', title: 'Storefront App', desc: 'REST APIs, JWT auth, Node.js backend.' }
 ]
 
 const FAQS = [
   { q: 'Do I need Flutter experience?', a: 'No. Phase 1 starts from Dart fundamentals and your first widgets.' },
-  { q: 'How does the 30-day schedule work?', a: 'Your clock starts on Day 1. Six learning days per week, Sunday rest. Each phase unlocks after its 6 days.' },
-  { q: 'How are quizzes and projects graded?', a: 'Quizzes auto-score instantly with explanations. Projects are reviewed by an instructor before they count.' },
-  { q: 'What do I finish with?', a: 'Multiple real apps — dashboard, task manager, full-stack store and your own portfolio project.' }
+  { q: 'How does the schedule work?', a: 'Your clock starts on Day 1 — six learning days a week, Sunday off. Each phase unlocks after its six days.' },
+  { q: 'How is work graded?', a: 'Quizzes auto-score instantly. Projects are reviewed by an instructor with scores and feedback.' },
+  { q: 'What do I finish with?', a: 'A dashboard, a task manager, a full-stack store and your own published portfolio app.' }
 ]
 
-const MARQUEE_ITEMS = [
-  'Dart', 'Flutter', 'Widgets', 'Riverpod', 'REST APIs', 'JWT Auth',
-  'Node.js', 'Express', 'SQLite', 'Clean Architecture', 'Testing',
-  'GitHub', 'APK Builds', 'Portfolio Projects'
-]
-
-const PROJECT_SHOTS = [
-  { src: '/flutter-1.png', day: 'Day 6', title: 'Mobile Dashboard', alt: 'Student dashboard project built in Flutter' },
-  { src: '/flutter-3.png', day: 'Day 12', title: 'Task Manager', alt: 'Task manager app built during the challenge' },
-  { src: '/flutter-5.png', day: 'Day 18', title: 'Storefront App', alt: 'E-commerce app connected to a backend' }
-]
+const TECH = ['Dart', 'Flutter', 'Riverpod', 'REST APIs', 'JWT', 'Node.js', 'SQLite', 'Git', 'Clean Architecture']
 
 /* ---------- Nav ---------- */
 const Nav = ({ scrolled }) => {
@@ -110,47 +150,47 @@ const Nav = ({ scrolled }) => {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const dash = user ? (user.role === 'admin' ? '/admin' : '/dashboard') : '#get-started'
-
   const close = () => setOpen(false)
 
   return (
     <header
-      className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
-        scrolled ? 'lp-glass shadow-lg shadow-black/20' : 'bg-transparent'
+      className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 border-b ${
+        scrolled ? 'bg-[#F7F6F2]/85 backdrop-blur-md border-stone-200/80' : 'bg-transparent border-transparent'
       }`}
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between">
-        <Link to="/" onClick={close} className="flex items-center gap-2 group">
-          <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/30 group-hover:scale-105 transition-transform">
-            <CodeBracketIcon className="w-4 h-4 text-white" />
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <Link to="/" onClick={close} className="flex items-center gap-2.5">
+          <span className="w-8 h-8 rounded-lg bg-[#1D4ED8] flex items-center justify-center">
+            <CodeBracketIcon className="w-5 h-5 text-white" />
           </span>
-          <span className="font-bold text-white tracking-tight text-sm">Flutter</span>
+          <span className="ed-serif font-semibold text-lg tracking-tight text-stone-900">Flutter</span>
         </Link>
 
-        <nav className="hidden md:flex items-center gap-6">
-          <a href="#curriculum" className="lp-nav-link">Curriculum</a>
-          <a href="#features" className="lp-nav-link">Features</a>
-          <a href="#faq" className="lp-nav-link">FAQ</a>
+        <nav className="hidden md:flex items-center gap-8">
+          <a href="#method" className="ed-nav-link">Method</a>
+          <a href="#curriculum" className="ed-nav-link">Curriculum</a>
+          <a href="#projects" className="ed-nav-link">Projects</a>
+          <a href="#faq" className="ed-nav-link">FAQ</a>
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           {user ? (
-            <button onClick={() => navigate(dash)} className="lp-btn-primary !py-1.5 !px-4 text-xs">
+            <button onClick={() => navigate(dash)} className="ed-btn ed-btn-sm">
               Dashboard
               <ArrowRightIcon className="w-3.5 h-3.5" />
             </button>
           ) : (
             <>
-              <a href="#get-started" className="lp-nav-link hidden md:inline">Log in</a>
-              <a href="#get-started" className="lp-btn-primary !py-1.5 !px-4 text-xs hidden md:inline-flex">
-                Start Free
+              <a href="#get-started" className="ed-nav-link hidden md:inline">Log in</a>
+              <a href="#get-started" className="ed-btn ed-btn-sm hidden md:inline-flex">
+                Start free
               </a>
             </>
           )}
 
           <button
             onClick={() => setOpen(!open)}
-            className="md:hidden w-9 h-9 rounded-lg lp-glass flex items-center justify-center text-slate-200"
+            className="md:hidden w-9 h-9 rounded-lg border border-stone-200 bg-white/70 flex items-center justify-center text-stone-700"
             aria-label="Toggle menu"
           >
             {open ? <XMarkIcon className="w-5 h-5" /> : <Bars3Icon className="w-5 h-5" />}
@@ -158,21 +198,26 @@ const Nav = ({ scrolled }) => {
         </div>
       </div>
 
-      <div className={`lp-mobile-menu md:hidden ${open ? 'open' : ''}`}>
-        <div className="bg-[#0A1128]/95 backdrop-blur-xl border-b border-white/10">
-          <a href="#curriculum" onClick={close} className="lp-mobile-link">Curriculum</a>
-          <a href="#features" onClick={close} className="lp-mobile-link">Features</a>
-          <a href="#faq" onClick={close} className="lp-mobile-link">FAQ</a>
-          <div className="p-3 flex flex-col gap-2.5">
+      <div className={`ed-mobile-menu md:hidden ${open ? 'open' : ''}`}>
+        <div className="bg-[#F7F6F2]/95 backdrop-blur-md border-b border-stone-200">
+          <a href="#method" onClick={close} className="ed-mobile-link">Method</a>
+          <a href="#curriculum" onClick={close} className="ed-mobile-link">Curriculum</a>
+          <a href="#projects" onClick={close} className="ed-mobile-link">Projects</a>
+          <a href="#faq" onClick={close} className="ed-mobile-link">FAQ</a>
+          <div className="p-4 flex flex-col gap-2.5">
             {user ? (
-              <button onClick={() => { close(); navigate(dash) }} className="lp-btn-primary justify-center w-full !py-2.5 text-sm">
+              <button onClick={() => { close(); navigate(dash) }} className="ed-btn justify-center !py-2.5 text-sm">
                 Go to Dashboard
               </button>
             ) : (
-              <a href="#get-started" onClick={close} className="lp-btn-primary justify-center w-full !py-2.5 text-sm">
-                Start Free
-                <ArrowRightIcon className="w-4 h-4" />
-              </a>
+              <>
+                <a href="#get-started" onClick={close} className="ed-btn-ghost justify-center !py-2.5 text-sm">
+                  Log in
+                </a>
+                <a href="#get-started" onClick={close} className="ed-btn justify-center !py-2.5 text-sm">
+                  Start free
+                </a>
+              </>
             )}
           </div>
         </div>
@@ -181,51 +226,31 @@ const Nav = ({ scrolled }) => {
   )
 }
 
-/* ---------- Hero visual: real app screenshot ---------- */
-const HeroVisual = () => (
-  <div className="relative mx-auto w-full max-w-md lg:max-w-none">
-    {/* rotating ring */}
-    <div className="absolute -inset-6 sm:-inset-10 lp-spin-slow rounded-full border border-dashed border-indigo-400/20" />
-    <div className="absolute -inset-3 sm:-inset-6 rounded-full bg-gradient-to-tr from-indigo-600/20 via-cyan-500/10 to-fuchsia-500/15 blur-2xl" />
+/* ---------- Hero collage ---------- */
+const HeroCollage = () => (
+  <div className="relative">
+    {/* offset frame accent */}
+    <div className="absolute -top-3 -left-3 w-full h-full rounded-2xl border border-[#1D4ED8]/25" />
 
-    {/* main screenshot */}
-    <div className="relative lp-glass rounded-2xl overflow-hidden lp-float">
-      <div className="flex items-center gap-1.5 px-4 py-2.5 border-b border-white/5 bg-white/[0.03]">
-        <span className="w-2.5 h-2.5 rounded-full bg-red-400/70" />
-        <span className="w-2.5 h-2.5 rounded-full bg-amber-400/70" />
-        <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/70" />
-        <span className="ml-2 text-[10px] text-slate-500 font-mono">app.dart</span>
-      </div>
-      <img src="/flutter-2.png" alt="Flutter app built during the challenge" className="w-full h-auto block" loading="eager" />
+    <div className="ed-frame relative -rotate-2">
+      <img src="/flutter-2.png" alt="Flutter app built during the challenge" className="w-full h-auto" />
     </div>
 
-    {/* floating chips */}
-    <div className="lp-glass lp-float-slow absolute -top-4 -right-3 sm:-right-6 rounded-xl px-3 py-2 flex items-center gap-2 shadow-xl shadow-black/40">
-      <StarIcon className="w-4 h-4 text-amber-400 shrink-0" />
+    <div className="ed-frame absolute -bottom-8 -right-2 sm:-right-6 w-[46%] rotate-3 shadow-xl">
+      <img src="/flutter-4.png" alt="Task manager project screenshot" className="w-full h-auto" loading="lazy" />
+    </div>
+
+    <div className="absolute -bottom-4 left-2 sm:left-6 ed-card px-4 py-2.5 flex items-center gap-2.5">
+      <CheckCircleIcon className="w-4 h-4 text-[#1D4ED8]" />
       <div>
-        <p className="text-[11px] font-bold text-white leading-tight">Day 12 · Phase 2</p>
-        <p className="text-[9px] text-slate-400 leading-tight">38% complete</p>
+        <p className="text-xs font-semibold text-stone-900 leading-tight">Day 12 · Phase 2</p>
+        <p className="text-[10px] text-stone-500 leading-tight">38% complete</p>
       </div>
-    </div>
-    <div className="lp-glass lp-float absolute -bottom-4 -left-3 sm:-left-8 rounded-xl px-3 py-2 flex items-center gap-2 shadow-xl shadow-black/40" style={{ animationDelay: '1.4s' }}>
-      <CheckCircleIcon className="w-4 h-4 text-emerald-400 shrink-0" />
-      <div>
-        <p className="text-[11px] font-bold text-white leading-tight">Quiz passed</p>
-        <p className="text-[9px] text-slate-400 leading-tight">+40 pts earned</p>
-      </div>
-    </div>
-
-    {/* secondary screenshot card */}
-    <div className="lp-tilt absolute -bottom-10 -right-4 sm:-right-10 w-32 sm:w-44 hidden sm:block" style={{ transform: 'rotate(5deg)' }}>
-      <div className="lp-glass rounded-xl overflow-hidden shadow-2xl shadow-black/50">
-        <img src="/flutter-4.png" alt="Another Flutter project screenshot" className="w-full h-auto block" loading="lazy" />
-      </div>
-      <p className="mt-1.5 text-center text-[9px] text-slate-500 font-medium">Real student project</p>
     </div>
   </div>
 )
 
-/* ---------- Embedded auth (login / register) ---------- */
+/* ---------- Embedded auth ---------- */
 const AuthPanel = () => {
   const { user, login, register, loginWithGoogle, error, clearError } = useAuth()
   const navigate = useNavigate()
@@ -282,13 +307,13 @@ const AuthPanel = () => {
 
   if (user) {
     return (
-      <div className="lp-glass rounded-2xl p-6 sm:p-8 text-center max-w-md mx-auto">
-        <div className="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center">
-          <CheckCircleIcon className="w-6 h-6 text-white" />
+      <div className="ed-card p-8 text-center max-w-md mx-auto">
+        <div className="w-12 h-12 mx-auto rounded-full bg-blue-50 flex items-center justify-center">
+          <CheckCircleIcon className="w-6 h-6 text-[#1D4ED8]" />
         </div>
-        <h3 className="mt-4 text-lg font-bold text-white">You're signed in</h3>
-        <p className="mt-1 text-sm text-slate-400">Welcome back{user.name ? `, ${user.name}` : ''}.</p>
-        <button onClick={() => go(user)} className="lp-btn-primary justify-center w-full mt-5 !py-2.5 text-sm">
+        <h3 className="mt-4 ed-serif text-xl font-semibold text-stone-900">You're signed in</h3>
+        <p className="mt-1 text-sm text-stone-500">Welcome back{user.name ? `, ${user.name}` : ''}.</p>
+        <button onClick={() => go(user)} className="ed-btn w-full mt-5 !py-2.5 text-sm">
           Go to Dashboard
           <ArrowRightIcon className="w-4 h-4" />
         </button>
@@ -297,16 +322,15 @@ const AuthPanel = () => {
   }
 
   return (
-    <div className="lp-glass rounded-2xl p-5 sm:p-8 max-w-md mx-auto shadow-2xl shadow-black/40">
-      {/* tabs */}
-      <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-white/[0.04] border border-white/10">
+    <div className="ed-card p-5 sm:p-7 max-w-md mx-auto shadow-[0_24px_60px_-24px_rgba(28,25,23,0.25)]">
+      <div className="grid grid-cols-2 gap-1 p-1 rounded-full bg-stone-100">
         {['login', 'register'].map(m => (
           <button
             key={m}
             type="button"
             onClick={() => switchMode(m)}
-            className={`py-2 rounded-lg text-sm font-semibold transition-all ${
-              mode === m ? 'bg-gradient-to-r from-indigo-500 to-cyan-500 text-white shadow-lg' : 'text-slate-400 hover:text-white'
+            className={`py-2 rounded-full text-sm font-semibold transition-all ${
+              mode === m ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500 hover:text-stone-800'
             }`}
           >
             {m === 'login' ? 'Sign in' : 'Create account'}
@@ -316,32 +340,32 @@ const AuthPanel = () => {
 
       <form className="mt-5 space-y-3.5" onSubmit={handleSubmit}>
         {shownError && (
-          <div className="bg-red-500/10 border border-red-500/30 text-red-300 px-3.5 py-2.5 rounded-xl text-sm">
+          <div className="bg-red-50 border border-red-200 text-red-700 px-3.5 py-2.5 rounded-xl text-sm">
             {shownError}
           </div>
         )}
 
         {mode === 'register' && (
           <div>
-            <label className="lp-label-dark !mb-1">Full name</label>
-            <input type="text" required value={form.name} onChange={set('name')} className="lp-input !py-2.5" placeholder="Your name" autoComplete="name" />
+            <label className="ed-label">Full name</label>
+            <input type="text" required value={form.name} onChange={set('name')} className="ed-input" placeholder="Your name" autoComplete="name" />
           </div>
         )}
 
         <div>
-          <label className="lp-label-dark !mb-1">Email</label>
-          <input type="email" required value={form.email} onChange={set('email')} className="lp-input !py-2.5" placeholder="you@example.com" autoComplete="email" />
+          <label className="ed-label">Email</label>
+          <input type="email" required value={form.email} onChange={set('email')} className="ed-input" placeholder="you@example.com" autoComplete="email" />
         </div>
 
         <div>
-          <label className="lp-label-dark !mb-1">Password</label>
+          <label className="ed-label">Password</label>
           <input
             type="password"
             required
             minLength={mode === 'register' ? 6 : undefined}
             value={form.password}
             onChange={set('password')}
-            className="lp-input !py-2.5"
+            className="ed-input"
             placeholder={mode === 'register' ? 'Min. 6 characters' : 'Your password'}
             autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
           />
@@ -349,30 +373,60 @@ const AuthPanel = () => {
 
         {mode === 'register' && (
           <div>
-            <label className="lp-label-dark !mb-1">Confirm password</label>
-            <input type="password" required value={form.confirm} onChange={set('confirm')} className="lp-input !py-2.5" placeholder="Repeat password" autoComplete="new-password" />
+            <label className="ed-label">Confirm password</label>
+            <input type="password" required value={form.confirm} onChange={set('confirm')} className="ed-input" placeholder="Repeat password" autoComplete="new-password" />
           </div>
         )}
 
-        <button type="submit" disabled={loading || googleLoading} className="lp-btn-primary w-full justify-center !py-2.5 text-sm disabled:opacity-50">
+        <button type="submit" disabled={loading || googleLoading} className="ed-btn w-full !py-2.5 text-sm disabled:opacity-50">
           {loading ? <LoadingSpinner size="sm" text="" /> : null}
           {loading ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create free account'}
         </button>
       </form>
 
-      <GoogleSignInButton
+      <GoogleSignInButtonLight
         loading={googleLoading}
         disabled={loading}
         onClick={handleGoogle}
-        label={mode === 'login' ? 'Sign in with Google' : 'Sign up with Google'}
+        label={mode === 'login' ? 'Continue with Google' : 'Sign up with Google'}
       />
 
-      <p className="mt-4 text-center text-xs text-slate-500">
+      <p className="mt-4 text-center text-xs text-stone-400">
         {mode === 'login'
           ? 'New here? Switch to “Create account” — it takes 30 seconds.'
           : 'Already have an account? Switch to “Sign in”.'}
       </p>
     </div>
+  )
+}
+
+/* Google button styled for the light theme (same logic as GoogleSignInButton) */
+const GoogleSignInButtonLight = ({ loading, disabled, onClick, label }) => {
+  if (!isFirebaseConfigured) return null
+  return (
+    <>
+      <div className="mt-5 flex items-center gap-3">
+        <div className="flex-1 h-px bg-stone-200" />
+        <span className="text-[11px] text-stone-400 uppercase tracking-wider">or</span>
+        <div className="flex-1 h-px bg-stone-200" />
+      </div>
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={disabled || loading}
+        className="mt-4 w-full flex items-center justify-center gap-3 border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 font-semibold rounded-full !py-2.5 px-4 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        {loading ? <LoadingSpinner size="sm" text="" /> : (
+          <svg className="w-5 h-5" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+          </svg>
+        )}
+        <span>{loading ? 'Signing in…' : label}</span>
+      </button>
+    </>
   )
 }
 
@@ -398,137 +452,166 @@ const Landing = () => {
   }, [])
 
   return (
-    <div className="lp-body min-h-screen">
-      <div className="lp-progress" style={{ transform: `scaleX(${progress})` }} />
+    <div className="ed-body min-h-screen">
+      <div className="ed-progress" style={{ transform: `scaleX(${progress})` }} />
       <Nav scrolled={scrolled} />
 
       {/* ============ HERO ============ */}
-      <section className="relative pt-20 pb-12 sm:pt-28 sm:pb-16 overflow-hidden">
-        <div className="absolute inset-0">
-          <div className="lp-orb lp-orb-1 w-[420px] h-[420px] bg-indigo-700/25 -top-40 -left-40" />
-          <div className="lp-orb lp-orb-2 w-[380px] h-[380px] bg-cyan-500/15 top-16 right-[-100px]" />
-          <div
-            className="absolute inset-0 opacity-[0.12]"
-            style={{
-              backgroundImage:
-                'linear-gradient(rgba(148,163,184,0.25) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.25) 1px, transparent 1px)',
-              backgroundSize: '56px 56px',
-              maskImage: 'radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 100%)',
-              WebkitMaskImage: 'radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 100%)'
-            }}
-          />
-        </div>
+      <section className="relative pt-28 sm:pt-36 pb-16 sm:pb-24">
+        <div
+          className="absolute inset-0 pointer-events-none opacity-[0.5]"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(28,25,23,0.10) 1px, transparent 1px)',
+            backgroundSize: '22px 22px',
+            maskImage: 'radial-gradient(ellipse 70% 60% at 50% 0%, #000 30%, transparent 100%)',
+            WebkitMaskImage: 'radial-gradient(ellipse 70% 60% at 50% 0%, #000 30%, transparent 100%)'
+          }}
+        />
 
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 grid lg:grid-cols-2 gap-10 lg:gap-14 items-center">
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 grid lg:grid-cols-[1.02fr_0.98fr] gap-12 lg:gap-10 items-center">
           <div>
             <Reveal>
-              <span className="lp-chip">
-                <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-                The 30-Day Flutter Challenge
+              <span className="ed-eyebrow">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#1D4ED8]" />
+                A 30-day Flutter engineering challenge
               </span>
             </Reveal>
 
             <Reveal delay={100}>
-              <h1 className="mt-5 text-[1.9rem] leading-[1.15] sm:text-4xl lg:text-[2.9rem] font-extrabold text-white tracking-tight">
-                Become a Flutter developer in
-                <span className="lp-grad-text"> 30 focused days.</span>
+              <h1 className="ed-serif mt-6 text-[2.6rem] leading-[1.04] sm:text-6xl lg:text-[4.2rem] font-medium text-stone-900 tracking-tight">
+                Learn Flutter by
+                <br />
+                <em className="text-[#1D4ED8]">shipping</em> real apps.
               </h1>
             </Reveal>
 
             <Reveal delay={200}>
-              <p className="mt-4 text-sm sm:text-base text-slate-400 leading-relaxed max-w-lg">
-                A project-based path from Dart basics to shipping real mobile apps —
-                with daily lessons, auto-graded quizzes and a portfolio to prove it.
+              <p className="mt-5 text-base sm:text-lg text-stone-500 leading-relaxed max-w-md">
+                A structured, project-based path from Dart basics to a published
+                portfolio — daily lessons, instant quiz feedback, instructor
+                reviews and built-in rest days.
               </p>
             </Reveal>
 
             <Reveal delay={300}>
-              <div className="mt-6 flex flex-col sm:flex-row gap-2.5 sm:gap-3">
-                <a href="#get-started" className="lp-btn-primary justify-center w-full sm:w-auto !py-2.5 text-sm">
-                  Start Learning Free
+              <div className="mt-8 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                <a href="#get-started" className="ed-btn">
+                  Start the challenge
                   <ArrowRightIcon className="w-4 h-4" />
                 </a>
                 {user ? (
-                  <button onClick={() => navigate(dash)} className="lp-btn-ghost justify-center w-full sm:w-auto !py-2.5 text-sm">
-                    Open Dashboard
+                  <button onClick={() => navigate(dash)} className="ed-btn-ghost">
+                    Open dashboard
                   </button>
                 ) : (
-                  <a href="#curriculum" className="lp-btn-ghost justify-center w-full sm:w-auto !py-2.5 text-sm">
-                    View Curriculum
+                  <a href="#curriculum" className="ed-btn-ghost">
+                    Explore curriculum
+                    <ArrowDownIcon className="w-4 h-4" />
                   </a>
                 )}
               </div>
             </Reveal>
 
             <Reveal delay={400}>
-              <div className="mt-8 grid grid-cols-4 gap-3 max-w-md">
-                {[
-                  { v: '30', l: 'Days' },
-                  { v: '5', l: 'Phases' },
-                  { v: '5', l: 'Projects' },
-                  { v: '∞', l: 'Portfolio' }
-                ].map(s => (
-                  <div key={s.l}>
-                    <p className="text-lg sm:text-2xl font-extrabold text-white">{s.v}</p>
-                    <p className="text-[10px] sm:text-xs text-slate-500 mt-0.5">{s.l}</p>
-                  </div>
-                ))}
-              </div>
+              <p className="mt-8 text-xs text-stone-400 flex items-center gap-2">
+                <CheckCircleIcon className="w-3.5 h-3.5 text-[#1D4ED8]" />
+                Free to start · Self-paced · 5 portfolio projects included
+              </p>
             </Reveal>
           </div>
 
-          <Reveal delay={250} className="relative">
-            <HeroVisual />
+          <Reveal delay={250} className="relative lg:pl-6">
+            <HeroCollage />
           </Reveal>
         </div>
       </section>
 
-      {/* ============ MARQUEE ============ */}
-      <div className="lp-marquee border-y border-white/5 py-2.5">
-        <div className="lp-marquee-track gap-3">
-          {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, i) => (
-            <span
-              key={i}
-              className="lp-glass rounded-full px-4 py-1.5 text-xs text-slate-300 whitespace-nowrap flex items-center gap-2"
-            >
-              <span className="w-1 h-1 rounded-full bg-cyan-400" />
-              {item}
+      {/* ============ TECH STRIP ============ */}
+      <div className="border-y border-stone-200/80">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+          {TECH.map(t => (
+            <span key={t} className="text-xs font-medium uppercase tracking-[0.14em] text-stone-400">
+              {t}
             </span>
           ))}
         </div>
       </div>
 
-      {/* ============ CURRICULUM ============ */}
-      <section id="curriculum" className="relative py-14 sm:py-20 scroll-mt-16 overflow-hidden">
-        <div className="lp-orb lp-orb-2 w-[420px] h-[420px] bg-indigo-700/20 top-32 -right-52" />
-        <div className="max-w-4xl mx-auto px-4 sm:px-6">
-          <Reveal className="text-center max-w-xl mx-auto">
-            <span className="lp-chip">Curriculum</span>
-            <h2 className="mt-3 text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              5 phases. <span className="lp-grad-text">30 days.</span> One path.
+      {/* ============ METHOD ============ */}
+      <section id="method" className="py-16 sm:py-24 scroll-mt-16">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
+          <Reveal className="max-w-xl">
+            <span className="ed-eyebrow">The method</span>
+            <h2 className="ed-serif mt-4 text-3xl sm:text-4xl lg:text-[2.75rem] font-medium text-stone-900 tracking-tight leading-[1.1]">
+              Every day, the same deliberate rhythm.
             </h2>
-            <p className="mt-3 text-sm text-slate-400">
-              From zero to job-ready — each phase ends with a real project.
+          </Reveal>
+
+          <div className="mt-10 grid md:grid-cols-3 gap-px bg-stone-200/80 border border-stone-200/80 rounded-2xl overflow-hidden">
+            {METHOD.map((s, i) => (
+              <Reveal key={s.n} delay={i * 100} className="bg-[#F7F6F2]">
+                <div className="p-6 sm:p-7 h-full">
+                  <span className="ed-serif text-3xl font-medium text-[#1D4ED8]/30">{s.n}</span>
+                  <h3 className="mt-3 ed-serif text-xl font-semibold text-stone-900">{s.title}</h3>
+                  <p className="mt-2 text-sm text-stone-500 leading-relaxed">{s.desc}</p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+
+          <Reveal delay={200}>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-xs text-stone-500">
+              {DAY_FLOW.map((s, i) => (
+                <span key={s.label} className="flex items-center gap-2">
+                  <s.icon className="w-4 h-4 text-[#1D4ED8]" />
+                  {s.label}
+                  {i < DAY_FLOW.length - 1 && <span className="text-stone-300 ml-4 hidden sm:inline">→</span>}
+                </span>
+              ))}
+              <span className="hidden sm:inline text-stone-300">·</span>
+              <span className="flex items-center gap-2">
+                <CalendarDaysIcon className="w-4 h-4 text-[#1D4ED8]" />
+                Sunday rest days built in
+              </span>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ============ CURRICULUM ============ */}
+      <section id="curriculum" className="py-16 sm:py-24 scroll-mt-16 bg-white border-y border-stone-200/80">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
+          <Reveal className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+            <div className="max-w-xl">
+              <span className="ed-eyebrow">Curriculum</span>
+              <h2 className="ed-serif mt-4 text-3xl sm:text-4xl lg:text-[2.75rem] font-medium text-stone-900 tracking-tight leading-[1.1]">
+                Five phases. Thirty days. One clear path.
+              </h2>
+            </div>
+            <p className="text-sm text-stone-500 max-w-xs">
+              Each phase ends with a shipped project — nothing is theoretical.
             </p>
           </Reveal>
 
-          <div className="mt-8 sm:mt-10 space-y-3">
+          <div className="mt-10 divide-y divide-stone-200/80 border-y border-stone-200/80">
             {PHASES.map((p, i) => (
-              <Reveal key={p.num} delay={i * 80}>
-                <div className="lp-glass lp-glass-hover rounded-xl p-4 sm:p-5 flex items-center gap-4">
-                  <span className={`w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br ${p.color} flex items-center justify-center shrink-0 shadow-lg`}>
-                    <p.icon className="w-5 h-5 text-white" />
+              <Reveal key={p.num} delay={i * 70}>
+                <div className="group grid grid-cols-[auto_1fr] md:grid-cols-[80px_1fr_auto] gap-4 md:gap-8 py-6 sm:py-7 items-start md:items-center">
+                  <span className="ed-serif text-2xl sm:text-3xl font-medium text-stone-300 group-hover:text-[#1D4ED8] transition-colors">
+                    {p.num}
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-cyan-400">{p.days}</span>
-                      <h3 className="text-sm sm:text-base font-bold text-white">Phase {p.num} — {p.name}</h3>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                      <h3 className="ed-serif text-lg sm:text-xl font-semibold text-stone-900">{p.name}</h3>
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-stone-400">{p.days}</span>
                     </div>
-                    <p className="mt-1 text-xs sm:text-sm text-slate-400 truncate sm:whitespace-normal">
-                      Ships: <span className="text-slate-300">{p.project}</span>
-                    </p>
+                    <p className="mt-1.5 text-sm text-stone-500 leading-relaxed max-w-xl">{p.desc}</p>
                   </div>
-                  <ArrowRightIcon className="w-4 h-4 text-slate-600 shrink-0 hidden sm:block" />
+                  <div className="col-span-2 md:col-span-1 flex items-center gap-3 md:flex-col md:items-end md:gap-1">
+                    <span className="text-xs text-stone-400">Ships</span>
+                    <span className="text-sm font-semibold text-stone-800">{p.project}</span>
+                    <ArrowRightIcon className="w-4 h-4 text-stone-300 group-hover:text-[#1D4ED8] group-hover:translate-x-1 transition-all hidden md:block" />
+                  </div>
                 </div>
               </Reveal>
             ))}
@@ -536,59 +619,25 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* ============ DAILY STRUCTURE ============ */}
-      <section className="relative py-14 sm:py-20">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6">
-          <Reveal className="text-center max-w-xl mx-auto">
-            <span className="lp-chip">Every day</span>
-            <h2 className="mt-3 text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              Learn. Practice. <span className="lp-grad-text">Prove it.</span>
-            </h2>
-          </Reveal>
-
-          <Reveal delay={100}>
-            <div className="mt-8 lp-glass rounded-2xl p-5 sm:p-7">
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                {DAY_SECTIONS.map((s, i) => (
-                  <div key={s.title} className="text-center">
-                    <div className="mx-auto w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500/25 to-cyan-500/25 border border-white/10 flex items-center justify-center">
-                      <s.icon className="w-5 h-5 text-cyan-300" />
-                    </div>
-                    <p className="mt-2 text-xs sm:text-sm font-semibold text-white">{s.title}</p>
-                    <p className="text-[10px] text-slate-500">Step {i + 1}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-5 pt-4 border-t border-white/5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-slate-400">
-                <span className="flex items-center gap-1.5"><CalendarDaysIcon className="w-3.5 h-3.5 text-cyan-400" /> Sunday rest days built in</span>
-                <span className="flex items-center gap-1.5"><ShieldCheckIcon className="w-3.5 h-3.5 text-cyan-400" /> Phases unlock sequentially</span>
-                <span className="flex items-center gap-1.5"><CheckCircleIcon className="w-3.5 h-3.5 text-emerald-400" /> Learn at your own pace</span>
-              </div>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
       {/* ============ FEATURES ============ */}
-      <section id="features" className="relative py-14 sm:py-20 scroll-mt-16 overflow-hidden">
-        <div className="lp-orb lp-orb-1 w-[380px] h-[380px] bg-cyan-500/12 -bottom-32 -left-32" />
-        <div className="max-w-5xl mx-auto px-4 sm:px-6">
-          <Reveal className="text-center max-w-xl mx-auto">
-            <span className="lp-chip">Platform</span>
-            <h2 className="mt-3 text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              Built like a <span className="lp-grad-text">professional academy.</span>
+      <section id="features" className="py-16 sm:py-24 scroll-mt-16">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
+          <Reveal className="max-w-xl">
+            <span className="ed-eyebrow">Platform</span>
+            <h2 className="ed-serif mt-4 text-3xl sm:text-4xl lg:text-[2.75rem] font-medium text-stone-900 tracking-tight leading-[1.1]">
+              Everything handled. Nothing padded.
             </h2>
           </Reveal>
 
-          <div className="mt-8 grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+          <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {FEATURES.map((f, i) => (
-              <Reveal key={f.title} delay={(i % 3) * 80}>
-                <div className="lp-glass lp-glass-hover rounded-xl p-4 sm:p-5 h-full">
-                  <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-indigo-500/20 to-cyan-500/20 border border-white/10 flex items-center justify-center">
-                    <f.icon className="w-5 h-5 text-cyan-300" />
+              <Reveal key={f.title} delay={(i % 3) * 70}>
+                <div className="ed-card ed-card-hover p-5 sm:p-6 h-full">
+                  <div className="w-9 h-9 rounded-lg bg-blue-50 flex items-center justify-center">
+                    <f.icon className="w-5 h-5 text-[#1D4ED8]" />
                   </div>
-                  <h3 className="mt-3 text-sm font-bold text-white">{f.title}</h3>
-                  <p className="mt-1 text-xs sm:text-sm text-slate-400 leading-relaxed">{f.desc}</p>
+                  <h3 className="mt-4 text-sm font-semibold text-stone-900">{f.title}</h3>
+                  <p className="mt-1.5 text-sm text-stone-500 leading-relaxed">{f.desc}</p>
                 </div>
               </Reveal>
             ))}
@@ -597,65 +646,71 @@ const Landing = () => {
       </section>
 
       {/* ============ PROJECTS ============ */}
-      <section className="relative py-14 sm:py-20 overflow-hidden">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6">
-          <Reveal className="text-center max-w-xl mx-auto">
-            <span className="lp-chip">Portfolio</span>
-            <h2 className="mt-3 text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              Real apps. <span className="lp-grad-text">Real proof.</span>
+      <section id="projects" className="py-16 sm:py-24 scroll-mt-16 bg-white border-y border-stone-200/80">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
+          <Reveal className="max-w-xl">
+            <span className="ed-eyebrow">Portfolio</span>
+            <h2 className="ed-serif mt-4 text-3xl sm:text-4xl lg:text-[2.75rem] font-medium text-stone-900 tracking-tight leading-[1.1]">
+              Work you'll actually ship.
             </h2>
-            <p className="mt-3 text-sm text-slate-400">
-              By day 30 you'll have shipped multiple apps — not just watched tutorials.
+            <p className="mt-4 text-sm sm:text-base text-stone-500 leading-relaxed">
+              Real apps, real screenshots — by day 30 your GitHub tells the story.
             </p>
           </Reveal>
 
-          <div className="mt-8 sm:mt-10 grid sm:grid-cols-3 gap-4 sm:gap-5">
-            {PROJECT_SHOTS.map((p, i) => (
-              <Reveal key={p.title} delay={i * 120} className={i === 1 ? 'sm:translate-y-6' : ''}>
-                <div className="lp-glass lp-glass-hover rounded-2xl overflow-hidden h-full">
-                  <div className="relative">
-                    <img src={p.src} alt={p.alt} loading="lazy" className="w-full h-auto block" />
-                    <span className="absolute top-3 left-3 lp-glass rounded-full px-3 py-1 text-[10px] font-bold text-cyan-300 uppercase tracking-wider">
-                      {p.day}
-                    </span>
-                  </div>
-                  <div className="p-4">
-                    <h3 className="text-sm font-bold text-white">{p.title}</h3>
-                    <p className="mt-0.5 text-xs text-slate-400">Built during the challenge</p>
-                  </div>
-                </div>
-              </Reveal>
-            ))}
+          <div className="mt-10 grid lg:grid-cols-5 gap-5">
+            <Reveal className="lg:col-span-3">
+              <figure className="ed-frame">
+                <img src={PROJECTS[0].src} alt={PROJECTS[0].title} className="w-full h-auto" loading="lazy" />
+                <figcaption className="flex items-center justify-between px-4 py-3 border-t border-stone-100">
+                  <span className="text-sm font-semibold text-stone-900">{PROJECTS[0].title}</span>
+                  <span className="text-xs font-medium text-[#1D4ED8]">{PROJECTS[0].day}</span>
+                </figcaption>
+              </figure>
+            </Reveal>
+            <div className="lg:col-span-2 flex flex-col gap-5">
+              {PROJECTS.slice(1).map((p, i) => (
+                <Reveal key={p.title} delay={120 + i * 100} className="flex-1">
+                  <figure className="ed-frame h-full flex flex-col">
+                    <img src={p.src} alt={p.title} className="w-full h-auto flex-1 object-cover object-top" loading="lazy" />
+                    <figcaption className="flex items-center justify-between px-4 py-3 border-t border-stone-100">
+                      <span className="text-sm font-semibold text-stone-900">{p.title}</span>
+                      <span className="text-xs font-medium text-[#1D4ED8]">{p.day}</span>
+                    </figcaption>
+                  </figure>
+                </Reveal>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
       {/* ============ FAQ ============ */}
-      <section id="faq" className="relative py-14 sm:py-20 scroll-mt-16">
+      <section id="faq" className="py-16 sm:py-24 scroll-mt-16">
         <div className="max-w-2xl mx-auto px-4 sm:px-6">
           <Reveal className="text-center">
-            <span className="lp-chip">FAQ</span>
-            <h2 className="mt-3 text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              Questions? <span className="lp-grad-text">Answered.</span>
+            <span className="ed-eyebrow">FAQ</span>
+            <h2 className="ed-serif mt-4 text-3xl sm:text-4xl font-medium text-stone-900 tracking-tight">
+              Questions, answered.
             </h2>
           </Reveal>
 
-          <div className="mt-8 space-y-2.5">
+          <div className="mt-10 divide-y divide-stone-200/80 border-y border-stone-200/80">
             {FAQS.map((f, i) => (
-              <Reveal key={i} delay={i * 60}>
-                <div className="lp-glass rounded-xl overflow-hidden">
+              <Reveal key={i} delay={i * 50}>
+                <div>
                   <button
                     onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                    className="w-full flex items-center justify-between gap-4 px-4 sm:px-5 py-3.5 text-left"
+                    className="w-full flex items-center justify-between gap-4 py-5 text-left group"
                   >
-                    <span className="font-semibold text-white text-sm">{f.q}</span>
-                    <span className={`shrink-0 w-7 h-7 rounded-full border border-white/15 flex items-center justify-center text-cyan-300 text-sm transition-transform duration-300 ${openFaq === i ? 'rotate-45' : ''}`}>
+                    <span className="font-semibold text-stone-900 text-sm sm:text-base group-hover:text-[#1D4ED8] transition-colors">{f.q}</span>
+                    <span className={`shrink-0 w-7 h-7 rounded-full border border-stone-300 flex items-center justify-center text-stone-500 text-sm transition-transform duration-300 ${openFaq === i ? 'rotate-45 border-[#1D4ED8] text-[#1D4ED8]' : ''}`}>
                       +
                     </span>
                   </button>
-                  <div className={`lp-faq-answer ${openFaq === i ? 'open' : ''}`}>
+                  <div className={`ed-faq-answer ${openFaq === i ? 'open' : ''}`}>
                     <div>
-                      <p className="px-4 sm:px-5 pb-4 text-xs sm:text-sm text-slate-400 leading-relaxed">{f.a}</p>
+                      <p className="pb-5 text-sm text-stone-500 leading-relaxed pr-10">{f.a}</p>
                     </div>
                   </div>
                 </div>
@@ -666,23 +721,15 @@ const Landing = () => {
       </section>
 
       {/* ============ AUTH ============ */}
-      <section id="get-started" className="relative py-14 sm:py-20 scroll-mt-16 overflow-hidden">
-        <div className="absolute inset-0">
-          <div
-            className="absolute inset-0 opacity-40"
-            style={{
-              backgroundImage:
-                'radial-gradient(circle at 20% 30%, rgba(79,70,229,0.18), transparent 45%), radial-gradient(circle at 80% 70%, rgba(34,211,238,0.12), transparent 45%)'
-            }}
-          />
-        </div>
-        <div className="relative max-w-md mx-auto px-4 sm:px-6">
-          <Reveal className="text-center mb-7">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              Start your journey <span className="lp-grad-text">today.</span>
+      <section id="get-started" className="py-16 sm:py-24 scroll-mt-16 bg-white border-t border-stone-200/80">
+        <div className="max-w-md mx-auto px-4 sm:px-6">
+          <Reveal className="text-center mb-8">
+            <span className="ed-eyebrow">Get started</span>
+            <h2 className="ed-serif mt-4 text-3xl sm:text-4xl font-medium text-stone-900 tracking-tight">
+              Your first lesson is <em className="text-[#1D4ED8]">today</em>.
             </h2>
-            <p className="mt-2 text-sm text-slate-400">
-              Sign in or create your free account — no experience needed.
+            <p className="mt-3 text-sm text-stone-500">
+              Sign in or create a free account — no experience needed.
             </p>
           </Reveal>
           <Reveal delay={120}>
@@ -692,19 +739,19 @@ const Landing = () => {
       </section>
 
       {/* ============ FOOTER ============ */}
-      <footer className="border-t border-white/5 py-8">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center">
-              <CodeBracketIcon className="w-3.5 h-3.5 text-white" />
+      <footer className="border-t border-stone-200/80">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <span className="w-7 h-7 rounded-lg bg-[#1D4ED8] flex items-center justify-center">
+              <CodeBracketIcon className="w-4 h-4 text-white" />
             </span>
-            <span className="font-bold text-white text-sm">Flutter</span>
+            <span className="ed-serif font-semibold text-stone-900">Flutter</span>
           </div>
-          <p className="text-xs text-slate-500">30-day Flutter development challenge</p>
-          <div className="flex items-center gap-4 text-xs text-slate-500">
-            <a href="#curriculum" className="hover:text-cyan-300 transition-colors">Curriculum</a>
-            <a href="#features" className="hover:text-cyan-300 transition-colors">Features</a>
-            <a href="#faq" className="hover:text-cyan-300 transition-colors">FAQ</a>
+          <p className="text-xs text-stone-400">A 30-day challenge to become a Flutter developer.</p>
+          <div className="flex items-center gap-5 text-xs text-stone-500">
+            <a href="#curriculum" className="hover:text-stone-900 transition-colors">Curriculum</a>
+            <a href="#features" className="hover:text-stone-900 transition-colors">Features</a>
+            <a href="#faq" className="hover:text-stone-900 transition-colors">FAQ</a>
           </div>
         </div>
       </footer>
