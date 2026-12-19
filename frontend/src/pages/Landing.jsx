@@ -189,7 +189,7 @@ const Nav = ({ scrolled }) => {
 
           <button
             onClick={() => setOpen(!open)}
-            className="md:hidden w-9 h-9 rounded-lg border border-stone-200 bg-white/70 flex items-center justify-center text-stone-700"
+            className="md:hidden w-9 h-9 rounded-lg border border-stone-200 bg-stone-100 flex items-center justify-center text-stone-700"
             aria-label="Toggle menu"
           >
             {open ? <XMarkIcon className="w-5 h-5" /> : <Bars3Icon className="w-5 h-5" />}
